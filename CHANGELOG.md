@@ -16,6 +16,10 @@ All notable changes to this remote are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added (2026-11-16 — sidebar, #47)
+
+- **Tenders and Drafting in the sidebar:** `AppShellLayout` groups those destinations and links them at the workspace root (`/t/<slug>/tenders`, `/t/<slug>/drafting`, plus the drafting section, generation and approve paths) so the shell can open those remotes. The slug comes from `workspaceBasename` (`src/app/routes/workspaceBasename.ts`); standalone, with no workspace, the links are root-relative. `IconDrafting`, `IconList` and `IconInbox` live in `DashboardIcons.tsx`. Catalog keys `nav.tenders`, `nav.allTenders`, `nav.intakeInbox`, `nav.drafting`, `nav.draftingOverview`, `nav.sectionWorkspace`, `nav.generation` and `nav.approveSign`. Covered by `test/unit/app/shell-layout.test.tsx`.
+
 ## [0.4.0] - 2026-11-06
 
 Platform packages `1.0.0-alpha.6`: this release needs web-shell #44 or later (a shell SDK `^1.0.0-alpha.6`); an alpha.5 shell refuses it. Release and deploy the two together. The remote's contract is otherwise unchanged since `0.3.0` (container `dashboard`, `./App` with optional props), so this is a MINOR. The source is now in the Frontend Architecture Constitution's layers, checked by arch-lint, and every load failure is visible. Configuration is runtime-only: the standalone page reads `environment` and `auth.signInUrl` from `/config/runtime.json`, and `PUBLIC_APP1_URL` is gone, so one image serves every environment; each environment mounts its own `runtime.json` at deploy.

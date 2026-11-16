@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { formatNumber } from '@bcbp-solutions-fzc-llc/frontend-sdk/i18n'
 import { MFEErrorBoundary, useLocale, useT } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
 import { goToSignIn } from '../../infrastructure/auth/signIn'
+import { workspaceBasename } from '../routes/workspaceBasename'
 import { readStoredAppTheme, saveAppTheme } from '../../infrastructure/storage/themePreference'
 import { useDashboardInfo } from '../../presentation/features/summary/useDashboardInfo'
 import { useDismiss } from '../../shared/hooks/useDismiss'
@@ -13,8 +14,11 @@ import {
   IconBell,
   IconCalendar,
   IconChevronDown,
+  IconDrafting,
   IconGlobe,
   IconHome,
+  IconInbox,
+  IconList,
   IconPowerSimple,
   IconSearch,
   IconSidebar,
@@ -65,6 +69,33 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
   }`
 }
 
+function subNavLinkClass(active: boolean) {
+  return `flex items-center gap-2.5 px-3 py-2 text-sm font-medium no-underline transition-colors ms-4 border-s border-aura-border ps-3 ${
+    active ? 'text-[color:var(--aura-primary-on-soft)]' : 'text-aura-muted hover:text-aura-text'
+  }`
+}
+
+/** A path in another remote, under the shell's workspace (`/t/<slug>/…`). Plain anchors: this remote's router does not own those routes. */
+function siblingHref(path: string) {
+  return `${workspaceBasename(window.location.pathname)}${path}`
+}
+
+function siblingActive(href: string, end = false) {
+  const path = href.split('?')[0] ?? href
+  const current = window.location.pathname
+  return end ? current === path : current === path || current.startsWith(`${path}/`)
+}
+
+function SideLink({ href, end, icon, label }: { href: string; end?: boolean; icon: ReactNode; label: string }) {
+  const active = siblingActive(href, end)
+  return (
+    <a href={href} className={subNavLinkClass(active)} aria-current={active ? 'page' : undefined}>
+      {icon}
+      {label}
+    </a>
+  )
+}
+
 function UserMenuItem({
   icon,
   label,
@@ -109,6 +140,11 @@ export default function AppShellLayout({ userLabel: userLabelProp, onLogout = go
   const themeMode: ThemeMode = auraModeFromAppTheme(appTheme)
 
   const isUserManagement = location.pathname.includes('/user-management')
+  const pagePath = window.location.pathname
+  const isTenders = pagePath.split('/').includes('tenders')
+  const isDrafting = pagePath.split('/').includes('drafting')
+  const [tendersMenuOpen, setTendersMenuOpen] = useState(isTenders)
+  const [draftingMenuOpen, setDraftingMenuOpen] = useState(isDrafting)
 
   // Show the theme on the page; store it only when the user picks one (chooseTheme), so a mount
   // writes nothing.
@@ -188,16 +224,88 @@ export default function AppShellLayout({ userLabel: userLabelProp, onLogout = go
           <p className="px-2 pb-1 text-[0.65rem] font-semibold uppercase tracking-wider text-aura-muted">
             {t('nav.menu')}
           </p>
-          <NavLink to="/dashboard" end className={navLinkClass}>
-            <IconHome className="h-[1.125rem] w-[1.125rem]" />
-            {t('nav.dashboard')}
-          </NavLink>
-          {canViewMembers ? (
-            <NavLink to="/dashboard/user-management" className={navLinkClass}>
-              <IconUsers className="h-[1.125rem] w-[1.125rem]" />
-              {t('nav.userManagement')}
+          <div className="space-y-1">
+            <NavLink to="/dashboard" end className={navLinkClass}>
+              <IconHome className="h-[1.125rem] w-[1.125rem]" />
+              {t('nav.dashboard')}
             </NavLink>
-          ) : null}
+            <div>
+              <button
+                type="button"
+                onClick={() => setTendersMenuOpen((open) => !open)}
+                className={`${navLinkClass({ isActive: isTenders })} w-full cursor-pointer`}
+                aria-expanded={tendersMenuOpen}
+                aria-controls="tenders-submenu"
+              >
+                <IconCalendar className="h-[1.125rem] w-[1.125rem]" />
+                <span className="flex-1 text-start">{t('nav.tenders')}</span>
+                <IconChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform ${tendersMenuOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {tendersMenuOpen ? (
+                <div id="tenders-submenu" className="mt-1 space-y-1">
+                  <SideLink
+                    href={siblingHref('/tenders')}
+                    end
+                    icon={<IconList className="h-[1.125rem] w-[1.125rem]" />}
+                    label={t('nav.allTenders')}
+                  />
+                  <SideLink
+                    href={siblingHref('/tenders/intake')}
+                    icon={<IconInbox className="h-[1.125rem] w-[1.125rem]" />}
+                    label={t('nav.intakeInbox')}
+                  />
+                </div>
+              ) : null}
+            </div>
+            <div>
+              <button
+                type="button"
+                onClick={() => setDraftingMenuOpen((open) => !open)}
+                className={`${navLinkClass({ isActive: isDrafting })} w-full cursor-pointer`}
+                aria-expanded={draftingMenuOpen}
+                aria-controls="drafting-submenu"
+              >
+                <IconDrafting className="h-[1.125rem] w-[1.125rem]" />
+                <span className="flex-1 text-start">{t('nav.drafting')}</span>
+                <IconChevronDown
+                  className={`h-4 w-4 shrink-0 transition-transform ${draftingMenuOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {draftingMenuOpen ? (
+                <div id="drafting-submenu" className="mt-1 space-y-1">
+                  <SideLink
+                    href={siblingHref('/drafting')}
+                    end
+                    icon={<IconList className="h-[1.125rem] w-[1.125rem]" />}
+                    label={t('nav.draftingOverview')}
+                  />
+                  <SideLink
+                    href={siblingHref('/drafting/sections/sec-methodology?mode=draft')}
+                    icon={<IconDrafting className="h-[1.125rem] w-[1.125rem]" />}
+                    label={t('nav.sectionWorkspace')}
+                  />
+                  <SideLink
+                    href={siblingHref('/drafting/generate/gen-tech-1')}
+                    icon={<IconInbox className="h-[1.125rem] w-[1.125rem]" />}
+                    label={t('nav.generation')}
+                  />
+                  <SideLink
+                    href={siblingHref('/drafting/approve/apr-tech-1')}
+                    icon={<IconUsers className="h-[1.125rem] w-[1.125rem]" />}
+                    label={t('nav.approveSign')}
+                  />
+                </div>
+              ) : null}
+            </div>
+            {canViewMembers ? (
+              <NavLink to="/dashboard/user-management" className={navLinkClass}>
+                <IconUsers className="h-[1.125rem] w-[1.125rem]" />
+                {t('nav.userManagement')}
+              </NavLink>
+            ) : null}
+          </div>
         </nav>
         <button
           type="button"

@@ -8,6 +8,14 @@
 
   "nav.menu": "Menu",
   "nav.dashboard": "Dashboard",
+  "nav.tenders": "Tenders",
+  "nav.allTenders": "All tenders",
+  "nav.intakeInbox": "Intake inbox",
+  "nav.drafting": "Drafting",
+  "nav.draftingOverview": "Overview",
+  "nav.sectionWorkspace": "Section workspace",
+  "nav.generation": "Generation",
+  "nav.approveSign": "Approve & sign",
   "nav.userManagement": "User management",
   "nav.logout": "Logout",
 

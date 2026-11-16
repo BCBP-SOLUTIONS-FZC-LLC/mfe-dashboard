@@ -1,13 +1,14 @@
 // The remote's routes under the shell's /t/<slug>/dashboard (or / standalone): the layout, the
 // dashboard and User management (only for members who may see it), and the workspace basename.
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { slugFromPath } from '@bcbp-solutions-fzc-llc/frontend-sdk/auth'
-import { tryGetConfig } from '@bcbp-solutions-fzc-llc/frontend-sdk/config'
 import { useRouteTemplate } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
 import { useMemberAccess } from '../../presentation/features/members/useMemberAccess'
 import DashboardPage from '../../presentation/pages/DashboardPage'
 import UserManagementPage from '../../presentation/pages/UserManagementPage'
 import AppShellLayout from '../layouts/AppShellLayout'
+import { workspaceBasename } from './workspaceBasename'
+
+export { workspaceBasename }
 
 export type DashboardRoutesProps = {
   userLabel?: string
@@ -34,10 +35,4 @@ export function DashboardRoutes({ userLabel, onLogout }: DashboardRoutesProps) {
   )
 }
 
-/** The shell's router basename for `pathname`: '<workspacePathPrefix><slug>', or '' outside a workspace. */
-export function workspaceBasename(pathname: string): string {
-  const auth = tryGetConfig()?.auth
-  const slug = auth && slugFromPath(pathname, auth)
-  return slug ? `${auth.workspacePathPrefix}${slug}` : ''
-}
 

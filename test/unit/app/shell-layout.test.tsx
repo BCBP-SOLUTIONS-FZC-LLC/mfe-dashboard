@@ -63,6 +63,31 @@ describe('theme', () => {
   })
 })
 
+describe('sidebar', () => {
+  it('links Tenders and Drafting under the workspace slug, not a fixed demo slug', async () => {
+    window.history.replaceState({}, '', '/t/acme/dashboard')
+    render(
+      <MemoryRouter>
+        <AppShellLayout userLabel="Ada" />
+      </MemoryRouter>,
+      { wrapper: withDependencies() },
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Tenders' }))
+    expect(screen.getByRole('link', { name: 'All tenders' })).toHaveAttribute('href', '/t/acme/tenders')
+    expect(screen.getByRole('link', { name: 'Intake inbox' })).toHaveAttribute('href', '/t/acme/tenders/intake')
+
+    await user.click(screen.getByRole('button', { name: 'Drafting' }))
+    expect(screen.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/t/acme/drafting')
+    expect(screen.getByRole('link', { name: 'Section workspace' })).toHaveAttribute(
+      'href',
+      '/t/acme/drafting/sections/sec-methodology?mode=draft',
+    )
+    expect(screen.getByRole('link', { name: 'Generation' })).toHaveAttribute('href', '/t/acme/drafting/generate/gen-tech-1')
+    expect(screen.getByRole('link', { name: 'Approve & sign' })).toHaveAttribute('href', '/t/acme/drafting/approve/apr-tech-1')
+  })
+})
+
 describe('search box', () => {
   it('is labelled for screen readers, not only by its placeholder', () => {
     render(
