@@ -1,6 +1,7 @@
 // Critical journeys of the standalone dashboard in Chromium (production build, dev runtime config),
-// and WCAG 2.1 AA with axe-core. Standalone there is no shell: the user is anonymous and permissions
-// deny all, so All Tenders and User management are hidden (covered by test/e2e and web-shell's
+// and WCAG 2.1 AA with axe-core. Standalone there is no shell, so there is no frame either (the shell
+// draws the sidebar, header, user menu and sign-out): the page is the dashboard alone. The user is
+// anonymous and permissions deny all, so All Tenders and User management are hidden (covered by test/e2e and web-shell's
 // contract suite, which mount the remote in the shell).
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
@@ -57,14 +58,6 @@ test('reloads a nested route: its assets load (root-absolute) and an unknown pat
   await expect(page).toHaveURL(/\/dashboard$/)
 })
 
-test('logs out to the runtime config\'s sign-in page', async ({ page }) => {
-  // The runtime config's auth.signInUrl (http://localhost:5001; http is accepted in the test environment).
-  await page.route('http://localhost:5001/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>sign-in</title>' }))
-  await page.locator('[data-user-menu-trigger]').click()
-  await page.getByRole('menuitem', { name: 'Logout' }).click()
-  await expect(page).toHaveURL('http://localhost:5001/')
-})
-
 test.describe('WCAG 2.1 AA (axe-core)', () => {
   test('the dashboard has no violations', async ({ page }) => {
     expect(await wcagViolations(page)).toEqual([])
@@ -76,10 +69,14 @@ test.describe('WCAG 2.1 AA (axe-core)', () => {
     expect(await wcagViolations(page)).toEqual([])
   })
 
-  test('the dark theme has no violations', async ({ page }) => {
-    await page.locator('[data-user-menu-trigger]').click()
-    await page.getByRole('menuitem', { name: /Theme mode/ }).click()
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  test('the open task drawer has no violations', async ({ page }) => {
+    // Standalone runs on the Workflow fixtures, so ?task=task-1 opens a real drawer (no actions: no user).
+    await page.goto('/dashboard?task=task-1')
+    const drawer = page.getByRole('dialog', { name: 'Legal review' })
+    await expect(drawer).toBeVisible()
+    await expect(drawer.getByText('Assigned by the workflow')).toBeVisible()
     expect(await wcagViolations(page)).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(drawer).toHaveCount(0)
   })
 })

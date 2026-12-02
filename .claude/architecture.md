@@ -8,15 +8,16 @@ The narrative with diagrams is [`ARCHITECTURE.md`](../ARCHITECTURE.md); exact be
 mfe-dashboard/
 ├── src/                           the constitution's layers (ADR 0001; .dependency-cruiser.cjs, layers.test.ts)
 │   ├── app/                       composition root: App.tsx (./App, DependenciesProvider), routes/ (routes, basename),
-│   │                              bootstrap/ (main, remote), layouts/AppShellLayout, providers/dependencies.ts (use cases),
+│   │                              bootstrap/ (main, remote), layouts/PageLayout (outlet only), providers/dependencies.ts (use cases, fixture/API switch per Workflow repository), providers/queryClient.ts + queryCache.ts (TanStack Query, ADR 0010),
 │   │                              configuration/ (i18n.ts, locales/en.json), styles/index.css
 │   ├── presentation/              pages/, widgets/dashboard/, components/, features/ (useCases.*.execute via useApi;
 │   │                              useLoadable: failed + retry + SDK warn),
 │   │                              theme/ (show a theme, CSS), dependencies.tsx (injected contracts)
-│   ├── application/               use-cases/ (*UseCase classes with execute()), ports/telemetry.ts
-│   ├── domain/                    entities/, value-objects/ (CalendarDay), rules/, repositories/ (contracts)
-│   ├── infrastructure/            fixtures/ (Fixture*Repository), configuration/standalone (runtime.json), storage/,
-│   │                              telemetry/metrics, auth/signIn
+│   ├── application/               use-cases/ (*UseCase classes with execute(); TaskTicketSource and TaskJoiner = the Workflow join; GetTaskDetail, Claim, Defer), ports/ (telemetry, cache, problems)
+│   ├── domain/                    entities/ (ticket, task), value-objects/ (CalendarDay), rules/ (tasks.ts: join, SLA, events), repositories/ (index.ts, workflow.ts: contracts)
+│   ├── infrastructure/            fixtures/ (Fixture*Repository, workflow.ts), api/ (Workflow and IAM adapters on the SDK ApiClient,
+│   │                              mappers, problem adapter), live/ (polling TaskEventSource), federation/ (admin, tender routes),
+│   │                              configuration/standalone (runtime.json), storage/, telemetry/metrics, auth/signIn
 │   └── shared/                    constants/app.ts (APP_ID), hooks/ (useDismiss, useFocusTrap, useNow), ui/themes.ts,
 │                                  types/appShellContext.ts, assets/images
 ├── test/
@@ -24,7 +25,8 @@ mfe-dashboard/
 │   ├── fixtures/                  platform.ts (startPlatform, permission sets), dependencies.tsx (inject repositories), remote-build.ts
 │   ├── unit/<area>/               architecture, domain, application, app, authz, dashboard, components, theme, i18n, metrics, sdk, docs
 │   ├── integration/               remote-entry: built container via init(shareScope) / get('./App')
-│   ├── e2e/                       app flows (happy-dom)
+│   ├── e2e/                       app flows; workflow-api: the real adapters against a stateful fake Execution/Definition/IAM
+│   ├── contract/                  every adapter against pinned Swagger copies (swagger/PIN.json; npm run contracts:check)
 │   └── browser/                   Playwright journeys + axe WCAG 2.1 AA (playwright.config.ts)
 ├── README.md, ARCHITECTURE.md      overview and integration; layers, diagrams, failure domains, threat model
 ├── VERSIONING.md, CONTRIBUTING.md runtime contract and releases; extending each layer, PR checklist
@@ -63,9 +65,8 @@ mfe-dashboard/
 | Basename, route template | `slugFromPath` (`/auth`), `tryGetConfig` (`/config`), `useRouteTemplate` | `app/routes/DashboardRoutes.tsx` |
 | Access | `useHasPermission`, `useReadOnly`, `useStepUp` | `presentation/pages/DashboardPage.tsx`, `presentation/features/members/useMemberAccess.ts` |
 | Data, errors, logs | `useApi`, `isProblemError`, `problemMessage`, `getLogger` | `presentation/features/*`, `presentation/pages/DashboardPage.tsx` |
-| Render errors | `MFEErrorBoundary` (page, `resetKeys` = path; standalone also around `App`) | `app/layouts/AppShellLayout.tsx`, `app/bootstrap/main.tsx` |
+| Render errors | `MFEErrorBoundary` (page, `resetKeys` = path; standalone also around `App`) | `app/layouts/PageLayout.tsx`, `app/bootstrap/main.tsx` |
 | Text, dates, numbers | `registerNamespace`, `useT`, `useLocale`, `formatDate`, `formatNumber` | `app/configuration/i18n.ts`, components |
-| Storage | `storage('dashboard')` | `infrastructure/storage/themePreference.ts` |
 | Runtime config, identity | `loadRuntimeConfig`, `initializeCore`, `setRuntimeConfig`, `tryGetConfig` | `infrastructure/configuration/standalone.ts`, `infrastructure/auth/signIn.ts` |
 | Metrics | `getServiceMeter` | `infrastructure/telemetry/metrics.ts` |
 | Tests | `createTestPlatform` | `test/fixtures/platform.ts` |

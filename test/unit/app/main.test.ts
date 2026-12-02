@@ -1,4 +1,3 @@
-import { storage } from '@bcbp-solutions-fzc-llc/frontend-sdk/storage'
 import { describe, expect, it, vi } from 'vitest'
 import { FALLBACK_ENVIRONMENT, standaloneIdentity } from '../../../src/infrastructure/configuration/standalone'
 import { startPlatform } from '../../fixtures/platform'
@@ -11,13 +10,11 @@ vi.mock('react-dom/client', () => ({
 }))
 
 describe('main', () => {
-  it('applies the stored theme and mounts #app', async () => {
+  it('mounts #app', async () => {
     // The standalone page's own identity; the test platform's config stands in for runtime.json.
     startPlatform({ identity: standaloneIdentity(FALLBACK_ENVIRONMENT) })
     document.body.innerHTML = '<div id="app"></div>'
-    storage('dashboard').set('appTheme', 'dark')
     await import('../../../src/app/bootstrap/main')
-    expect(document.documentElement.dataset.theme).toBe('dark')
     // It renders once startStandalone has set the identity and config.
     await vi.waitFor(() => expect(render).toHaveBeenCalled())
     expect(createRoot).toHaveBeenCalledWith(document.getElementById('app'))

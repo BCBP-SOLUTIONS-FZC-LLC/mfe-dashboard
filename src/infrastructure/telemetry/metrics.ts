@@ -33,8 +33,8 @@ export const METRICS = {
   ticketLoads: {
     name: 'portal_dashboard_ticket_loads_total',
     type: 'counter',
-    help: 'Ticket list loads that finished, by view, what started them and outcome (success, or error for an API, network or timeout fault). Loads superseded by a newer one are not counted.',
-    labels: { view: VIEWS, trigger: ['initial', 'refresh'], outcome: ['success', 'error'] },
+    help: "Ticket list loads that finished, by view, what started them (`initial` the first load or a change of view or filters, `refresh` the user's, `automatic` the page's own: window focus, the 30 s poll, or a live event that needs a reload) and outcome (success, or error for an API, network or timeout fault). Loads superseded by a newer one are not counted.",
+    labels: { view: VIEWS, trigger: ['initial', 'refresh', 'automatic'], outcome: ['success', 'error'] },
   },
   ticketLoadDuration: {
     name: 'portal_dashboard_ticket_load_duration_seconds',
@@ -47,6 +47,18 @@ export const METRICS = {
     type: 'counter',
     help: 'Re-authentication (MFA step-up) requests started from the approval banner.',
     labels: {},
+  },
+  ticketJoinFailures: {
+    name: 'portal_dashboard_ticket_join_failures_total',
+    type: 'counter',
+    help: "Reads that failed while joining a task with the services that name its IDs (LLD §7.9): one per failed read, so one instance read that fails for a task counts once however many rows it affects. The row stays and says \"Details unavailable\". A tender the service cannot name is not a failure and is not counted.",
+    labels: { part: ['instance', 'plan', 'department', 'tender'] },
+  },
+  taskActions: {
+    name: 'portal_dashboard_task_actions_total',
+    type: 'counter',
+    help: "Task actions that finished in the drawer. `failure` is a rejection for a reason (a conflict, a lost assignment, an ineligible user, a stopped workflow: the engine's 4xx answers); `error` is a fault (`503`, another 5xx, no response, a client timeout). An aborted call is not counted.",
+    labels: { action: ['claim', 'send_back'], outcome: ['success', 'failure', 'error'] },
   },
 } as const satisfies Record<string, Definition>
 
@@ -91,5 +103,11 @@ export const metricsTelemetry: DashboardTelemetry = {
   },
   stepUpRequested() {
     recordMetric('stepUpRequests', 1, {})
+  },
+  ticketJoinFailed({ part }) {
+    recordMetric('ticketJoinFailures', 1, { part })
+  },
+  taskActionFinished({ action, outcome }) {
+    recordMetric('taskActions', 1, { action, outcome })
   },
 }

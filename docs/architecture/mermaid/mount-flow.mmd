@@ -24,4 +24,4 @@ sequenceDiagram
     else web-shell (own router)
         A->>D: BrowserRouter basename /t/acme (workspacePathPrefix + slugFromPath)
     end
-    D->>D: AppShellLayout → DashboardPage or UserManagementPage
+    D->>D: PageLayout → DashboardPage or UserManagementPage

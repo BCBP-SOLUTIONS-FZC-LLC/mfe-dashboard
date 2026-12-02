@@ -89,10 +89,17 @@ module.exports = {
     },
     {
       name: 'no-server-state-libraries',
-      comment: 'Server state is the platform SDK\'s useApi (ADR 0002): no TanStack Query, SWR, axios or ky.',
+      comment: 'Server state is the platform SDK\'s useApi, plus TanStack Query for the Workflow task join (ADR 0010): no SWR, axios or ky.',
       severity: 'error',
       from: { path: '^src/' },
-      to: { path: 'node_modules/(@tanstack|swr|axios|ky)/' },
+      to: { path: 'node_modules/(swr|axios|ky)/' },
+    },
+    {
+      name: 'tanstack-query-only-in-app-and-feature-hooks',
+      comment: 'TanStack Query (ADR 0010) is used only by src/app (QueryClient, the cache) and presentation feature hooks; ports, rules, use cases and infrastructure never import it.',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/(app/|presentation/features/)' },
+      to: { path: 'node_modules/@tanstack/' },
     },
     {
       name: 'no-circular',

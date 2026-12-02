@@ -13,6 +13,11 @@
     box-sizing: border-box;
   }
 
+  /* One base size for the whole page (14px, the product design's), which every remote's rem sizes follow. */
+  html {
+    font-size: 14px;
+  }
+
   html,
   body {
     margin: 0;
@@ -25,4 +30,51 @@
     min-height: 100vh;
     min-height: 100dvh;
   }
+}
+
+/* The standalone page, dressed as web-shell dresses the page a remote is mounted in (its `.shell-page` rules,
+   which the shell applies on its own: here they are scoped to the standalone mount, #app, so nothing applies
+   twice inside the shell). Placeholder text, primary buttons and the highlight pink match; the shell's font
+   override is not needed (Inter is first in the font stack), nor its select chevron (this remote draws its own). */
+#app {
+  --aura-placeholder: #bcc1c9;
+}
+
+#app input::placeholder,
+#app textarea::placeholder {
+  color: #bcc1c9;
+  opacity: 1;
+}
+
+#app button.bg-aura-primary,
+#app a.bg-aura-primary,
+#app .btn-primary {
+  background-color: #8b5cf6 !important;
+  border-color: #8b5cf6 !important;
+  color: #fff !important;
+}
+
+#app button.bg-aura-primary:not(:disabled),
+#app a.bg-aura-primary {
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.38) !important;
+}
+
+#app .border-aura-primary,
+#app .notice,
+#app .notice-error,
+#app .notice-warning,
+#app .notice-info {
+  border-color: #ff4fa3 !important;
+}
+
+#app .notice,
+#app .notice-error,
+#app .notice-warning,
+#app .notice-info {
+  border-block-color: rgb(255 255 255 / 0.7) !important;
+  border-inline-end-color: rgb(255 255 255 / 0.7) !important;
+}
+
+#app [role='tab'][aria-selected='true'] {
+  color: #ff4fa3 !important;
 }

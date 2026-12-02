@@ -15,7 +15,7 @@ The platform SDK (`@bcbp-solutions-fzc-llc/frontend-sdk` `1.0.0-alpha.6`, from p
 **Owns:**
 - the dashboard: views, KPIs, filters, load states, the right panel;
 - the User management UI;
-- the remote's chrome: sidebar, search, theme, user menu;
+- the page's own search box (the frame around it, sidebar, header, user menu and theme, is web-shell's);
 - the `dashboard` message catalog, the themes and the nginx image.
 
 **Does not own:**
@@ -50,19 +50,19 @@ graph TD
         appRoot["App.tsx (exposed ./App)\nprops userLabel?, onLogout? · WithDependencies\nown BrowserRouter at the workspace basename, or the host's router"]
         bootstrap["bootstrap/\nmain.tsx: standalone entry (fonts, theme, startStandalone, MFEErrorBoundary)\nremote.ts: placeholder entry (the shell loads remoteEntry.js only)"]
         providers["providers/dependencies.ts\ncreateDependencies(overrides): Fixture*Repository + metricsTelemetry\n→ use cases (one instance per App)"]
-        routesL["routes/DashboardRoutes.tsx · layouts/AppShellLayout.tsx\nsidebar, search, theme, user menu, logout · page MFEErrorBoundary"]
+        routesL["routes/DashboardRoutes.tsx · layouts/PageLayout.tsx\nthe page outlet only (the shell draws the frame) · page MFEErrorBoundary"]
         config["configuration/\ni18n.ts: registerNamespace('dashboard') · locales/en.json\nstyles/index.css"]
     end
 
     subgraph presentation["Presentation  —  src/presentation/"]
         pages["pages/\nDashboardPage (views, KPIs, filters, load states, step-up banner)\nUserManagementPage (list, search, Invite/Edit when allowed)"]
-        widgets["widgets/dashboard/ · components/ · theme/\nTicketRow (container queries) · DashboardRightPanel\nBrandLogo · ThemePicker · DashboardIcons · Aura CSS"]
-        features["features/\nuseDashboardData (tickets: load states, refresh, telemetry)\nuseLoadable → useDashboardSummary · useDashboardInfo · useMembers\nuseMemberAccess (read:members / manage:members, read-only)"]
+        widgets["widgets/dashboard/ · components/ · theme/\nTicketRow (container queries) · DashboardRightPanel\nSearchField · DashboardIcons · Aura CSS"]
+        features["features/\nuseDashboardData (tickets: load states, refresh, telemetry)\nuseLoadable → useDashboardSummary · useMembers\nuseMemberAccess (read:members / manage:members, read-only)"]
         deps["dependencies.tsx\nDependenciesProvider · useDependencies()\n{ useCases, telemetry }"]
     end
 
     subgraph application["Application  —  src/application/ (no React, browser or SDK)"]
-        usecases["use-cases/\nLoadTicketQueueUseCase · LoadDashboardSummaryUseCase\nGetDashboardInfoUseCase · ListMembersUseCase\nclasses with execute(query), signal passed through"]
+        usecases["use-cases/\nLoadTicketQueueUseCase · LoadDashboardSummaryUseCase\nListMembersUseCase\nclasses with execute(query), signal passed through"]
         ports["ports/\nDashboardTelemetry: ticketLoadFinished, stepUpRequested"]
     end
 
@@ -75,7 +75,7 @@ graph TD
     subgraph infrastructure["Infrastructure  —  src/infrastructure/"]
         fixtures["fixtures/\nFixtureTicketRepository (due days from today, abortable delay)\nFixtureDashboardInfoRepository · FixtureMemberRepository\nlater: api/*ApiRepository on the SDK's ApiClient"]
         telemetry["telemetry/metrics.ts\nmetricsTelemetry: 3 Tier 3 portal_dashboard_* metrics via getServiceMeter"]
-        infraOther["configuration/standalone.ts: runtime.json → initializeCore → setRuntimeConfig\nstorage/themePreference.ts: storage('dashboard')\nauth/signIn.ts: goToSignIn → auth.signInUrl or /"]
+        infraOther["configuration/standalone.ts: runtime.json → initializeCore → setRuntimeConfig"]
     end
 
     shared["Shared  —  src/shared/ (nothing of ours)\nconstants/app (APP_ID) · hooks: useDismiss, useFocusTrap, useNow\nui/themes · types/appShellContext · assets/images"]
@@ -111,11 +111,11 @@ graph TD
 
 | Layer | Contents | May import (ours) | Packages |
 |---|---|---|---|
-| `src/app/` | `App.tsx` (the exposed `./App`); `bootstrap/` (`main.tsx` standalone entry, `remote.ts` placeholder); `routes/DashboardRoutes.tsx`; `layouts/AppShellLayout.tsx`; `providers/dependencies.ts`; `configuration/` (i18n catalog); `styles/` | every layer | yes |
+| `src/app/` | `App.tsx` (the exposed `./App`); `bootstrap/` (`main.tsx` standalone entry, `remote.ts` placeholder); `routes/DashboardRoutes.tsx`; `layouts/PageLayout.tsx` (the page outlet only); `providers/dependencies.ts`; `configuration/` (i18n catalog); `styles/` | every layer | yes |
 | `src/presentation/` | `pages/`, `widgets/dashboard/`, `components/`, `features/` (hooks that run use cases through `useApi`), `theme/`, `dependencies.tsx` | application, domain, shared | yes |
 | `src/application/` | `use-cases/` (classes with `execute()`), `ports/` (`DashboardTelemetry`) | domain, shared | **no** |
 | `src/domain/` | `entities/`, `value-objects/` (`CalendarDay`), `rules/`, `repositories/` (contracts) | nothing | **no** |
-| `src/infrastructure/` | `fixtures/` (repository implementations), `configuration/standalone.ts`, `storage/themePreference.ts`, `telemetry/metrics.ts`, `auth/signIn.ts` | application, domain, shared | yes |
+| `src/infrastructure/` | `fixtures/` (repository implementations), `configuration/standalone.ts`, `telemetry/metrics.ts` | application, domain, shared | yes |
 | `src/shared/` | `constants/app.ts` (`APP_ID`), `hooks/` (`useDismiss`, `useFocusTrap`, `useNow`), `ui/themes.ts`, `types/appShellContext.ts`, `assets/` | nothing | yes |
 
 **The rule.** Dependencies flow `app` → `presentation` → `application` → `domain`. `infrastructure` sits beside `presentation`: it implements the domain's repositories and the application's ports, and only `app/providers/dependencies.ts` imports it to wire it in. One exception: `app/layouts` and `app/bootstrap` also call `infrastructure/auth`, `/storage` and `/configuration` directly, which the composition root may do.
@@ -268,7 +268,7 @@ graph LR
 | Data loading, errors | `useApi`, `isProblemError`, `problemMessage`, `getLogger` | `presentation/features`, `DashboardPage` |
 | Render errors | `MFEErrorBoundary` | `app/layouts` (the page), `app/bootstrap/main.tsx` (standalone) |
 | Text, dates, numbers | `registerNamespace`, `useT`, `useLocale`, `formatDate` (incl. `'YYYY-MM-DD'`), `formatNumber` | `app/configuration`, presentation |
-| Per-app storage | `storage('dashboard')` | `infrastructure/storage` |
+| Per-app storage | none today (the theme preference went with the frame) | — |
 | Metrics | `getServiceMeter` | `infrastructure/telemetry/metrics.ts` only |
 | Host-page start-up (standalone) | `loadRuntimeConfig`, `initializeCore`, `setRuntimeConfig` | `infrastructure/configuration/standalone.ts` only |
 
@@ -317,7 +317,7 @@ sequenceDiagram
     else web-shell (own router)
         A->>D: BrowserRouter basename /t/acme (workspacePathPrefix + slugFromPath)
     end
-    D->>D: AppShellLayout → DashboardPage or UserManagementPage
+    D->>D: PageLayout → DashboardPage or UserManagementPage
 ```
 
 > Source: `docs/architecture/mermaid/mount-flow.mmd`
@@ -338,7 +338,7 @@ flowchart TD
     embedded{"Already inside\na router?"}
     relative["Host's router\nindex: DashboardPage\nuser-management"]
     basename["BrowserRouter\nbasename = workspacePathPrefix + slugFromPath\n(/t/acme in web-shell, empty standalone)"]
-    dash["/dashboard/* → AppShellLayout"]
+    dash["/dashboard/* → PageLayout"]
     root["/ and * → /dashboard"]
     access{"read:members or\nmanage:members?"}
     users["UserManagementPage\nInvite, Edit: manage:members, not read-only"]
@@ -407,7 +407,6 @@ sequenceDiagram
 | `useDashboardData` | `LoadTicketQueueUseCase` | `TicketRepository.list` | Load state `error`: alert with the SDK's `problemMessage` and Retry |
 | `useDashboardSummary` (`useLoadable`) | `LoadDashboardSummaryUseCase` | `TicketRepository.list` + `filterReference`, `DashboardInfoRepository.get` | Alert under the title with Retry; KPI cards show "—" |
 | `useMembers` (`useLoadable`) | `ListMembersUseCase` | `MemberRepository.list` | Table row "Users could not be loaded." with Retry; "Loading users…" and `aria-busy` while loading |
-| `useDashboardInfo` (`useLoadable`) | `GetDashboardInfoUseCase` | `DashboardInfoRepository.get` | No notification count (logged only) |
 
 The views (`ticketsInView` in `domain/rules/views.ts`):
 
@@ -484,9 +483,6 @@ classDiagram
     class LoadDashboardSummaryUseCase {
         execute(query) DashboardSummary
     }
-    class GetDashboardInfoUseCase {
-        execute(query) DashboardInfo
-    }
     class ListMembersUseCase {
         execute(query) Member[]
     }
@@ -499,7 +495,6 @@ classDiagram
     LoadTicketQueueUseCase ..> DashboardFilters
     LoadDashboardSummaryUseCase --> TicketRepository
     LoadDashboardSummaryUseCase --> DashboardInfoRepository
-    GetDashboardInfoUseCase --> DashboardInfoRepository
     ListMembersUseCase --> MemberRepository
 ```
 
@@ -522,15 +517,17 @@ classDiagram
 
 ## Data freshness and caching
 
-There is no client-side cache of our own. Server state is the SDK's `useApi` (ADR [0002](docs/adr/0002-server-state-platform-sdk.md)), and UI state is React state (ADR [0003](docs/adr/0003-client-state-react.md)).
+Server state is the SDK's `useApi` (ADR [0002](docs/adr/0002-server-state-platform-sdk.md)), except the Workflow task queue's join and the task drawer, which use TanStack Query in `src/app` and `presentation/features` only (ADR [0010](docs/adr/0010-server-state-tanstack-query-for-the-task-join.md)). UI state is React state (ADR [0003](docs/adr/0003-client-state-react.md)).
 
 | Data | Where it lives | Lifetime |
 |---|---|---|
 | Ticket rows of the current query | `useApi` result, keyed by `JSON.stringify([view, filters, canSeeAllTenders])` | Until the key changes (a fresh load) or a refresh (the rows stay while reloading) |
 | Summary, members, shell info | `useApi` result (`useLoadable`) | Until the component unmounts or Retry |
 | "Last updated N mins ago" | `cachedAt` from the load + `useNow(30 s)` | Refreshes itself while rows are shown |
-| Search text, filters, view, open drawer | React state | The page's lifetime |
-| Theme | SDK `storage('dashboard')`: `appTheme`, `themeMode` | Across reloads while signed in; the SDK clears it on sign-out and workspace switch, and stores nothing while anonymous |
+| Search text, filters, view, open filter drawer | React state | The page's lifetime |
+| Instance fixed fields, published version nodes, department names (Workflow join) | `ImmutableCache` port over the mount's `QueryClient`, keyed by workspace and ID (`src/app/providers/queryCache.ts`) | The mount; a failure is not cached |
+| The open task and its people (drawer) | TanStack query `['dashboard', slug, 'task', id]` | Until closed; re-read after an action, a resync or an event for the task |
+| Live task events | `useLiveTasks`: window focus, tab visibility and a 30 s poll until the shared live-update client exists; events batched every 250 ms | The page's lifetime; never an `EventSource` of our own |
 
 HTTP caching (`nginx/default.conf`):
 
@@ -579,7 +576,7 @@ flowchart LR
         hook["useDashboardData\nticket load finished (not superseded)"]
         banner["DashboardPage\nRe-authenticate clicked"]
         loadable["useLoadable / useDashboardData\nAPI error"]
-        boundary["page MFEErrorBoundary\n(AppShellLayout)"]
+        boundary["page MFEErrorBoundary\n(PageLayout)"]
         tel["infrastructure/telemetry/metrics.ts\nmetricsTelemetry · recordMetric"]
     end
 
@@ -827,9 +824,11 @@ The ADRs record the major decisions ([docs/adr/README.md](docs/adr/README.md)); 
 | Decision | Why |
 |---|---|
 | Constitution layers, enforced by arch-lint and a test | Business rules independent of React and the SDK; data access behind repositories. ADR [0001](docs/adr/0001-layered-structure.md), [0004](docs/adr/0004-repositories-and-composition-root.md) |
-| SDK `useApi` for server state, React state for UI state (not TanStack Query or Zustand) | One request lifecycle with the shell; small local state. ADR [0002](docs/adr/0002-server-state-platform-sdk.md), [0003](docs/adr/0003-client-state-react.md) |
+| SDK `useApi` for server state, TanStack Query only for the Workflow join and task drawer, React state for UI state (not Zustand) | One request lifecycle with the shell; small local state. ADR [0002](docs/adr/0002-server-state-platform-sdk.md), [0003](docs/adr/0003-client-state-react.md) |
 | The SDK for user, sign-out, access, data loading, text, storage and routing | One implementation across shell and remotes; the SDK is the shell's singleton, so session, locale and storage namespace are shared. ADR [0005](docs/adr/0005-localization-platform-sdk.md), [0007](docs/adr/0007-observability-platform-sdk.md) |
 | Runtime configuration only | Build once, deploy everywhere. ADR [0006](docs/adr/0006-runtime-configuration-only.md) |
+| Workflow repositories switchable one by one, fixture or API; the queue runs on Execution only when `workflow` is given | The API, the user's IAM ID and the switch are not settled (LLD §15 items 23, 28); the work is built and tested end to end (`test/e2e/workflow-api.test.tsx`) without changing what runs today |
+| Contract tests against pinned Swagger copies (`test/contract`) | An adapter that drifts from the Workflow or IAM services fails CI; the pin is the SHA-256 of each file, since the services publish no version |
 | Playwright and axe in CI | happy-dom has no layout or colour. ADR [0009](docs/adr/0009-browser-tests-and-accessibility.md) |
 | Own `BrowserRouter` under the workspace prefix | The SDK does not share `react-router-dom`; the basename is computed as web-shell computes it |
 | Two Rsbuild environments | The remote must not bundle the SDK; the standalone page has no shell to provide it |

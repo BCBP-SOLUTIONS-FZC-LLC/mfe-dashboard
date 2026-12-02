@@ -25,15 +25,15 @@ describe('workspaceBasename (as web-shell computes its basename)', () => {
 describe('App inside the shell', () => {
   it('routes under the workspace prefix with its own router', async () => {
     window.history.replaceState({}, '', '/t/acme/dashboard/user-management')
-    render(<App userLabel="Ada" />)
+    render(<App />)
     expect(await screen.findByRole('heading', { name: 'User management' })).toBeInTheDocument()
-    const dashboardLink = screen.getAllByRole('link', { name: /dashboard/i })[0]!
-    expect(dashboardLink).toHaveAttribute('href', '/t/acme/dashboard')
+    // The frame (and its links) is the shell's: the remote draws only its page.
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 
   it('sends an unknown nested path back to the dashboard instead of rendering nothing', async () => {
     window.history.replaceState({}, '', '/t/acme/dashboard/no/such/page')
-    render(<App userLabel="Ada" />)
+    render(<App />)
     expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
     expect(window.location.pathname).toBe('/t/acme/dashboard')
   })

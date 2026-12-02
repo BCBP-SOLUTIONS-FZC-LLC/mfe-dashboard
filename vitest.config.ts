@@ -11,7 +11,7 @@ export default defineConfig({
       },
     },
     setupFiles: ['./test/setup.ts'],
-    include: ['test/{unit,integration,e2e}/**/*.test.{ts,tsx}'],
+    include: ['test/{unit,integration,e2e,contract}/**/*.test.{ts,tsx}'],
     env: {
       PUBLIC_APP1_URL: 'http://localhost:5001',
     },

@@ -2,18 +2,26 @@
 // (docs/observability/metrics.md): namespace, suffixes, required and prohibited labels, label
 // vocabularies, SDK and registry compliance, and the inventory page. Then what the code records.
 import { loadManifest } from '@bcbp-solutions-fzc-llc/frontend-sdk/mfe'
-import { NetworkError } from '@bcbp-solutions-fzc-llc/frontend-sdk/problem'
+import { NetworkError, ProblemError } from '@bcbp-solutions-fzc-llc/frontend-sdk/problem'
 import { renderMetricInventory } from '@bcbp-solutions-fzc-llc/frontend-sdk/testing'
-import { act, render, renderHook, screen } from '@testing-library/react'
+import { QueryClient } from '@tanstack/react-query'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../../../src/app/App'
+import { createWorkflowRepositories } from '../../../src/app/providers/dependencies'
+import { queryCache } from '../../../src/app/providers/queryCache'
+import { TaskTicketSource } from '../../../src/application/use-cases/TaskTicketSource'
+import type { TaskEventSource } from '../../../src/domain/repositories/workflow'
+import { workflowProblemReader } from '../../../src/infrastructure/api/problem'
+import { FIXTURE_USER_ID, FixtureTaskRepository } from '../../../src/infrastructure/fixtures/workflow'
+import { useTaskActions } from '../../../src/presentation/features/tasks/useTaskActions'
 import { useDashboardData } from '../../../src/presentation/features/tickets/useDashboardData'
 import { APP_ID } from '../../../src/shared/constants/app'
-import { METRICS, METRIC_PREFIX, recordMetric } from '../../../src/infrastructure/telemetry/metrics'
+import { METRICS, METRIC_PREFIX, metricsTelemetry, recordMetric } from '../../../src/infrastructure/telemetry/metrics'
 import { FixtureTicketRepository } from '../../../src/infrastructure/fixtures/tickets'
 import { testDependencies, withDependencies } from '../../fixtures/dependencies'
 import { startPlatform } from '../../fixtures/platform'
@@ -96,6 +104,8 @@ describe('metric definitions (observability standard)', () => {
     recordMetric('ticketLoads', 1, { view: 'my-tickets', trigger: 'initial', outcome: 'success' })
     recordMetric('ticketLoadDuration', 0.5, { view: 'my-tickets', outcome: 'success' })
     recordMetric('stepUpRequests', 1, {})
+    recordMetric('ticketJoinFailures', 1, { part: 'instance' })
+    recordMetric('taskActions', 1, { action: 'claim', outcome: 'success' })
     const inventory = renderMetricInventory()
     for (const d of definitions) {
       expect(inventory, d.name).toContain(`# TYPE ${d.name} ${d.type}`)
@@ -208,5 +218,78 @@ describe('recording', () => {
     expect(series('portal_dashboard_step_up_requests_total')).toEqual([
       'portal_dashboard_step_up_requests_total{domain="portal",environment="test",service="dashboard"} 1',
     ])
+  })
+})
+
+describe('Workflow metrics', () => {
+  /** The inventory lists the series that exist, not their totals: counts are checked on the telemetry port. */
+  const seriesLabels = (name: string) => series(name).map((l) => l.replace(/ \d+$/, '').replace(/^[^{]*\{|\}$/g, '').replace(/domain="portal",|environment="test",|service="dashboard",?/g, '').replace(/,$/, ''))
+
+  it('counts a load the page starts itself (a resync) as trigger="automatic"', async () => {
+    await inShell()
+    vi.useFakeTimers()
+    const events = { resync: () => {} }
+    const source: TaskEventSource = { subscribe: (h) => { events.resync = h.onResync; return () => {} } }
+    renderHook(() => useDashboardData({ view: 'my-tickets', filters, canSeeAllTenders: true }), { wrapper: withDependencies(testDependencies({ taskEvents: source })) })
+    await act(() => vi.advanceTimersByTimeAsync(700))
+    act(() => events.resync())
+    await act(() => vi.advanceTimersByTimeAsync(700))
+    const loads = series('portal_dashboard_ticket_loads_total').join('\n')
+    expect(loads).toContain('trigger="initial"')
+    expect(loads).toContain('trigger="automatic"')
+    expect(loads).not.toContain('trigger="refresh"')
+  })
+
+  it('reports each failed join read once, by part, to the metric', async () => {
+    await inShell()
+    const workflow = createWorkflowRepositories()
+    const fail = () => Promise.reject(new Error('down'))
+    const reported: string[] = []
+    const source = new TaskTicketSource({
+      ...workflow,
+      instances: { get: fail, list: workflow.instances.list },
+      plan: { nodes: fail },
+      departments: { names: fail },
+      tenders: { byIds: fail },
+      cache: queryCache(new QueryClient(), () => 's'),
+      currentUserId: () => FIXTURE_USER_ID,
+      onJoinFailure: (part) => {
+        reported.push(part)
+        metricsTelemetry.ticketJoinFailed({ part })
+      },
+    })
+    await source.list({ signal: new AbortController().signal })
+    // Two instances (inst-1, inst-2) and the departments once; no plan or tender read because no instance could be read.
+    expect(reported.sort()).toEqual(['department', 'instance', 'instance'])
+    expect(seriesLabels('portal_dashboard_ticket_join_failures_total').sort()).toEqual(['part="department"', 'part="instance"'])
+  })
+
+  it('reports a task action by outcome: success, failure (the engine said no) and error (a fault)', async () => {
+    await inShell()
+    const problem = (status: number, code: string) => new ProblemError({ type: 't', title: 'x', status, extensions: { code } })
+    const tasks = new FixtureTaskRepository()
+    let next: Error | undefined
+    const flaky = Object.assign(Object.create(tasks) as FixtureTaskRepository, {
+      claim: async (...a: Parameters<FixtureTaskRepository['claim']>) => { if (next) throw next; return tasks.claim(...a) },
+      defer: async (...a: Parameters<FixtureTaskRepository['defer']>) => { if (next) throw next; return tasks.defer(...a) },
+    })
+    const reported: string[] = []
+    const telemetry = { ...metricsTelemetry, taskActionFinished: (e: Parameters<typeof metricsTelemetry.taskActionFinished>[0]) => { reported.push(`${e.action}/${e.outcome}`); metricsTelemetry.taskActionFinished(e) } }
+    const deps = testDependencies({ workflow: { ...createWorkflowRepositories(), tasks: flaky }, problems: workflowProblemReader, telemetry })
+    const { result } = renderHook(() => useTaskActions('task-3', { onChanged: () => {}, onRemoved: () => {} }), { wrapper: withDependencies(deps) })
+    const run = async (start: () => void) => {
+      const before = reported.length
+      act(start)
+      await waitFor(() => expect(reported.length).toBe(before + 1))
+    }
+    await run(() => result.current.claim(1))
+    next = problem(409, 'RECORD_VERSION_CONFLICT')
+    await run(() => result.current.claim(1))
+    next = problem(503, 'UPSTREAM_UNAVAILABLE')
+    await run(() => result.current.sendBack(1, 'why'))
+    next = new Error('boom')
+    await run(() => result.current.sendBack(1))
+    expect(reported).toEqual(['claim/success', 'claim/failure', 'send_back/error', 'send_back/error'])
+    expect(seriesLabels('portal_dashboard_task_actions_total').sort()).toEqual(['action="claim",outcome="failure"', 'action="claim",outcome="success"', 'action="send_back",outcome="error"'])
   })
 })

@@ -3,7 +3,7 @@ flowchart LR
         hook["useDashboardData\nticket load finished (not superseded)"]
         banner["DashboardPage\nRe-authenticate clicked"]
         loadable["useLoadable / useDashboardData\nAPI error"]
-        boundary["page MFEErrorBoundary\n(AppShellLayout)"]
+        boundary["page MFEErrorBoundary\n(PageLayout)"]
         tel["infrastructure/telemetry/metrics.ts\nmetricsTelemetry · recordMetric"]
     end
 

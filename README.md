@@ -3,7 +3,7 @@
 The dashboard and user-management **micro-frontend** of the BCBP portal: the Module Federation remote **`dashboard`**. web-shell (container `app1`) loads its `remoteEntry.js`, mounts `./App` at `/t/<slug>/dashboard/*`, and supplies the platform SDK. What this repository owns:
 - the reviewer's ticket dashboard: views, KPIs, filters, load states, the SLA and delegation panel;
 - the tenant's member list;
-- the remote's chrome: sidebar, search, theme, user menu.
+- the page's own search box. The frame around it (sidebar, header, user menu, theme, sign-out) is web-shell's.
 
 The same code also runs as a standalone page.
 
@@ -48,9 +48,9 @@ The same code also runs as a standalone page.
 |---|---|
 | The dashboard: five ticket views, KPI cards, filters, load, empty, error and partial-failure states, the SLA overview and delegation panel | Sign-in, tokens, session, sign-out, workspace switch (the SDK's `/auth`, run by web-shell) |
 | User management UI: the member list, search, Invite and Edit when allowed | Roles (IAM) and the role → permission map (web-shell `src/platform/permissions.ts`) |
-| The remote's chrome: sidebar, search box, theme picker, user menu, logout button | Authorisation: IAM and the APIs decide; checks here are UI hints |
+| The frame: sidebar, header, user menu, theme, sign-out (web-shell) | Authorisation: IAM and the APIs decide; checks here are UI hints |
 | The `dashboard` message catalog (`src/app/configuration/locales/en.json`) | The remote manifest, SRI and the kill switch (web-shell and the SDK's `/mfe`) |
-| Aura and daisyUI themes, stored with the SDK's `storage('dashboard')` | Ticket, notification and membership data (future APIs; fixtures today) |
+| The Aura tokens the pages use (the page theme is the shell's) | Ticket, notification and membership data (future APIs; fixtures today) |
 | Three Tier 3 metrics (`portal_dashboard_*`) | Telemetry export (web-shell) |
 | The nginx image and its security headers | Hosting in an environment (each environment's platform team) |
 
@@ -67,7 +67,7 @@ So the shell needs to pass nothing. Props, when passed, override the SDK:
 | Prop | Meaning |
 |---|---|
 | `userLabel?` | Display name or email; the initials are derived from it. Default: the SDK user's email, then name, then `User` |
-| `onLogout?` | Called from the sidebar and the user menu. Default: the SDK's global sign-out; with no shell, a full navigation to the runtime config's `auth.signInUrl`, else `/` |
+| `onLogout?` | Accepted and ignored: the shell draws the user menu and signs out |
 
 **How the SDK is supplied.** `@bcbp-solutions-fzc-llc/frontend-sdk` is a peer dependency (`^1.0.0-alpha.6`), and also a dev dependency pinned to web-shell's version for types and tests.
 - **The remote build** never bundles it (`import: false`).
@@ -113,7 +113,7 @@ Filters: status, role level, department, deadline (overdue, this week) and tende
 
 | Capability | Needs |
 |---|---|
-| See the page and its sidebar link | `read:members` (every active member) or `manage:members` |
+| See the page | `read:members` (every active member) or `manage:members` |
 | Invite user, Edit | `manage:members` (`tenant_admin`, `tenant_owner`), and the tenant is not read-only (SDK `useReadOnly`) |
 
 This follows iam-org-membership LLD §10.4 through web-shell's role map. Standalone the SDK grants nothing, so the page is hidden.
@@ -157,19 +157,19 @@ mfe-dashboard/
 │   │   ├── App.tsx                  # The exposed ./App: WithDependencies, own BrowserRouter or the host's router
 │   │   ├── bootstrap/               # main.tsx (standalone: fonts, theme, startStandalone, MFEErrorBoundary); remote.ts (placeholder entry)
 │   │   ├── routes/                  # DashboardRoutes: layout, dashboard, user-management (guarded), catch-all; workspaceBasename
-│   │   ├── layouts/                 # AppShellLayout: sidebar, search, theme, user menu, logout, the page's MFEErrorBoundary
+│   │   ├── layouts/                 # PageLayout: the page outlet and the page's MFEErrorBoundary (no frame: web-shell draws it)
 │   │   ├── providers/               # dependencies.ts: createDependencies(overrides) → use cases on Fixture*Repository + metricsTelemetry
 │   │   ├── configuration/           # i18n.ts (registerNamespace 'dashboard'), locales/en.json
 │   │   └── styles/                  # index.css (Tailwind, daisyUI, Aura)
 │   ├── presentation/
 │   │   ├── pages/                   # DashboardPage, UserManagementPage
 │   │   ├── widgets/dashboard/       # TicketRow (container queries), DashboardRightPanel
-│   │   ├── components/              # BrandLogo, ThemePicker, DashboardIcons
-│   │   ├── features/                # useDashboardData; useLoadable → useDashboardSummary, useDashboardInfo, useMembers; useMemberAccess
+│   │   ├── components/              # SearchField, DashboardIcons
+│   │   ├── features/                # useDashboardData; useLoadable → useDashboardSummary, useMembers; useMemberAccess
 │   │   ├── theme/                   # themeMode (show a theme), aura.css, daisyAuraBridge.css
 │   │   └── dependencies.tsx         # DependenciesProvider, useDependencies(): { useCases, telemetry }
 │   ├── application/                 # No React, browser or SDK
-│   │   ├── use-cases/               # LoadTicketQueueUseCase, LoadDashboardSummaryUseCase, GetDashboardInfoUseCase, ListMembersUseCase
+│   │   ├── use-cases/               # LoadTicketQueueUseCase, LoadDashboardSummaryUseCase, ListMembersUseCase
 │   │   └── ports/                   # DashboardTelemetry
 │   ├── domain/                      # Pure TypeScript, no packages
 │   │   ├── entities/                # TicketItem, DashboardFilters, Member, DashboardInfo
@@ -179,7 +179,6 @@ mfe-dashboard/
 │   ├── infrastructure/
 │   │   ├── fixtures/                # Fixture*Repository: sample data, due days from today, abortable delay
 │   │   ├── configuration/           # standalone.ts: runtime.json → initializeCore → setRuntimeConfig
-│   │   ├── storage/                 # themePreference.ts (SDK storage)
 │   │   ├── telemetry/               # metrics.ts: the three portal_dashboard_* metrics (getServiceMeter)
 │   │   └── auth/                    # signIn.ts: goToSignIn → auth.signInUrl or /
 │   └── shared/                      # constants (APP_ID), hooks (useDismiss, useFocusTrap, useNow), ui/themes, types, assets
@@ -222,7 +221,7 @@ On top of the table, the lint rejects:
 |---|---|---|
 | Server state | SDK `useApi` (ADR 0002) | Abort on supersede, keep rows while refreshing, API errors returned as state |
 | UI state | React state (ADR 0003) | View, filters, search, drawers |
-| Persistent state | SDK `storage('dashboard')` | Only `appTheme` and `themeMode`; per workspace; cleared on sign-out and workspace switch; nothing while anonymous |
+| Persistent state | none | The theme preference went with the frame |
 | Configuration | SDK runtime config, `/config/runtime.json` | Shell's inside web-shell; the standalone page loads its own. Nothing environment-specific compiled in (ADR 0006) |
 | Text | SDK i18n, namespace `dashboard` | One catalog, every key used |
 | Telemetry | SDK `/metrics` and `/logging` | Exported by the shell (ADR 0007) |
@@ -335,6 +334,8 @@ You land on `/dashboard`. Logout navigates to `http://localhost:5001/`, the `aut
 | `npm run test:unit` / `test:integration` / `test:e2e` | One suite |
 | `npm run test:coverage` | With the v8 report |
 | `npm run test:ci` | Coverage, the 95% gate and the domain >90% gate (what CI runs) |
+| `npm run test:contract` | The Workflow and IAM adapters against the pinned Swagger copies (`test/contract`) |
+| `npm run contracts:check` | Compare `../docs/workflow-swagger` and `../docs/IAM_swagger` with the pin (`contracts:pin` after reading the diff) |
 | `npm run test:browser` | Build, then Playwright journeys and axe WCAG 2.1 AA (`test/browser`) |
 | `npx tsc --noEmit -p .` | Type check only |
 | `npm run hooks:install` | Copy `.githooks/pre-commit` into `.git/hooks` |

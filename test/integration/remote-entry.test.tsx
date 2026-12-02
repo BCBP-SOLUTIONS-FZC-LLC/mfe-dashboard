@@ -15,6 +15,7 @@ import * as Auth from '@bcbp-solutions-fzc-llc/frontend-sdk/auth'
 import * as Config from '@bcbp-solutions-fzc-llc/frontend-sdk/config'
 import * as I18n from '@bcbp-solutions-fzc-llc/frontend-sdk/i18n'
 import * as Logging from '@bcbp-solutions-fzc-llc/frontend-sdk/logging'
+import * as Nav from '@bcbp-solutions-fzc-llc/frontend-sdk/nav'
 import * as Metrics from '@bcbp-solutions-fzc-llc/frontend-sdk/metrics'
 import * as Problem from '@bcbp-solutions-fzc-llc/frontend-sdk/problem'
 import * as SdkReact from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
@@ -51,6 +52,7 @@ function shellScope(omit: string[] = []) {
     [`${SDK}/i18n`]: [sdkPackage.version, I18n],
     [`${SDK}/logging`]: [sdkPackage.version, Logging],
     [`${SDK}/metrics`]: [sdkPackage.version, Metrics],
+  [`${SDK}/nav`]: [sdkPackage.version, Nav],
     [`${SDK}/problem`]: [sdkPackage.version, Problem],
     [`${SDK}/react`]: [sdkPackage.version, SdkReact],
     [`${SDK}/storage`]: [sdkPackage.version, Storage],
@@ -144,10 +146,9 @@ describe('remoteEntry.js', () => {
   })
   it('ships its images and loads them from its own public path, not the page origin', () => {
     // Inside web-shell the page origin is the shell's: a '/image/…' URL would 404 there (web-shell #29).
+    // None today: the shell draws the logo. Any image added later is imported and loads from the remote's own public path.
     const images = build.files().filter((f) => /\.(png|jpe?g|gif|svg|webp|avif)$/.test(f))
-    expect(images.map((f) => f.replace(/\.[0-9a-f]+\.(\w+)$/, '.$1')).sort()).toEqual(
-      ['assets/logo-main-black.png', 'assets/logo-main-white.png', 'assets/logo.png'],
-    )
+    expect(images).toEqual([])
     const js = build.files().filter((f) => f.endsWith('.js')).map((f) => build.read(f)).join('\n')
     for (const file of images) expect(js, file).toMatch(new RegExp(`\\.p\\+"${file.replace(/\./g, '\\.')}"`))
     expect(js).not.toMatch(/["'`]\/image\//)
@@ -168,11 +169,10 @@ describe('./App loaded through the container', () => {
 
     render(<RemoteApp />, { wrapper: platform.Wrapper })
 
-    // The user comes from the shell's SDK session, the text from the catalog registered through it.
-    expect(await screen.findByRole('button', { name: /Ada L/ })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
-    expect(screen.getAllByRole('link', { name: /dashboard/i })[0]).toHaveAttribute('href', '/t/test/dashboard')
-    expect(consumed).toEqual(new Set(['react', 'react/jsx-runtime', `${SDK}/auth`, `${SDK}/config`, `${SDK}/i18n`, `${SDK}/logging`, `${SDK}/metrics`, `${SDK}/problem`, `${SDK}/react`, `${SDK}/storage`]))
+    // The text comes from the catalog registered through the shell's SDK; the frame is the shell's.
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(consumed).toEqual(new Set(['react', 'react/jsx-runtime', `${SDK}/auth`, `${SDK}/config`, `${SDK}/i18n`, `${SDK}/logging`, `${SDK}/metrics`, `${SDK}/nav`, `${SDK}/problem`, `${SDK}/react`]))
   })
 
   it('fails to load when the shell does not provide the SDK (no fallback copy)', async () => {
