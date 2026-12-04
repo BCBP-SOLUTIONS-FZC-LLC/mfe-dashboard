@@ -36,7 +36,7 @@ This remote has no package another app imports. Its public contract is what the 
 | **Image**: port **8080**, `GET /healthz` (`ok`), `GET /` (document with `id="app"`), `GET /remoteEntry.js` (no-cache, CORS), hashed chunks and `/assets/*` (immutable, CORS), `GET /remote-manifest-entry.json`, `/config/runtime.json` mount point `/usr/share/nginx/html/config/runtime.json`, uid 101 | nginx internals, headers on other paths, the base image |
 | **Release assets**: `mfe-dashboard_vX.Y.Z_dist.tar.gz` (+ `.sha256`), `mfe-dashboard_vX.Y.Z_remote-manifest-entry.json` (`entry`, `version`, `ownerDomain` `portal`, sha384 `integrity`), `checksums.txt`, `sbom.cyclonedx.json`, `provenance.slsa.json` | Release-note wording |
 | **Metrics**: the names `portal_dashboard_ticket_loads_total`, `portal_dashboard_ticket_load_duration_seconds`, `portal_dashboard_step_up_requests_total`, their labels and label values ([docs/observability/metrics.md](docs/observability/metrics.md)) | Log message text; histogram buckets the SDK chooses |
-| **Storage keys** in SDK `storage('dashboard')`: `appTheme`, `themeMode` (a rename resets users' themes) | Theme ids added or removed in the picker |
+| ~~Storage keys `appTheme`, `themeMode`~~ | No longer written or read (the theme picker went with the frame, 2026-12-02) |
 | `package.json` `version` equal to the Git tag without the `v` | The npm package name (never published) |
 
 `runtime.json` is served to every browser, so it is public. Do not put secrets in it.

@@ -3,6 +3,7 @@ import { useT } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
 import { IconAlertCircle, IconBell, IconUser } from '../../components/DashboardIcons'
 import { APP_ID } from '../../../shared/constants/app'
 import type { DashboardSummary } from '../../../application/use-cases/LoadDashboardSummaryUseCase'
+import { card } from '../../theme/styles'
 
 const DAY: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }
 
@@ -19,7 +20,7 @@ export function DashboardRightPanel({ summary, showTenderError }: Props) {
 
   return (
     <aside className="flex flex-col gap-4">
-      <div className="rounded-xl border border-aura-primary/25 bg-aura-primary-soft p-4">
+      <div className="rounded-[18px] border border-aura-primary/25 bg-aura-primary-soft p-4">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-aura-primary text-white">
             <IconUser className="h-5 w-5" />
@@ -44,7 +45,7 @@ export function DashboardRightPanel({ summary, showTenderError }: Props) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-aura-border bg-aura-surface p-4 shadow-sm">
+      <div className={`${card} p-4`}>
         <div className="flex items-start gap-3">
           <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-aura-secondary text-white">
             <IconBell className="h-5 w-5" />
@@ -64,7 +65,7 @@ export function DashboardRightPanel({ summary, showTenderError }: Props) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-aura-border bg-aura-surface p-4 shadow-sm">
+      <div className={`${card} p-4`}>
         <h3 className="text-sm font-semibold text-aura-text">{t('panel.sla.title')}</h3>
         <div className="mt-4 flex items-center gap-4">
           <div
@@ -96,7 +97,7 @@ export function DashboardRightPanel({ summary, showTenderError }: Props) {
       </div>
 
       {showTenderError ? (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-500/45 dark:bg-transparent">
+        <div className="rounded-[18px] border border-red-200 bg-red-50 p-4 dark:border-red-500/45 dark:bg-transparent">
           <div className="flex gap-3">
             <IconAlertCircle className="h-8 w-8 shrink-0 text-red-600" />
             <div>

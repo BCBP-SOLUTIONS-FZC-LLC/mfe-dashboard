@@ -8,7 +8,7 @@ The dashboard's metrics under the Enterprise Platform Observability Standard. Th
 |---|---|---|
 | 1 `platform_*` | None of our own | The registry's platform metrics describe servers, messaging and databases. The browser's Core Web Vitals (`platform_web_vitals_seconds`, `platform_web_vital_ratings_total`) are recorded by web-shell's `startWebVitals()` for the whole page, and are awaiting ratification |
 | 2 `portal_*` | None | The registry has no `portal` domain metric. Services must not invent shared metrics; a proposal goes to observability governance first |
-| 3 `portal_dashboard_*` | All three below | Behaviour only this remote has |
+| 3 `portal_dashboard_*` | All five below | Behaviour only this remote has |
 
 The SDK builds the scope: inside web-shell, `domain` is this remote's manifest `ownerDomain` (`portal`) and `service` is its name (`dashboard`), hence the prefix `portal_dashboard_`. It injects `domain`, `service` and `environment` on every point, so the code cannot omit or misspell them. The shell exports the points (`initializeMetrics`, OTLP to `/otel`, only with telemetry consent). The standalone page exports nothing.
 
@@ -16,13 +16,15 @@ The SDK builds the scope: inside web-shell, `domain` is this remote's manifest `
 
 | Metric | Type | Labels (allowed values) | Meaning |
 |---|---|---|---|
-| `portal_dashboard_ticket_loads_total` | counter | `view` (`my-tickets`, `awaiting-review`, `awaiting-approval`, `delegated`, `all-tenders`), `trigger` (`initial`, `refresh`), `outcome` (`success`, `error`) | Ticket list loads that finished, by view, what started them and outcome (success, or error for an API, network or timeout fault). Loads superseded by a newer one are not counted. |
+| `portal_dashboard_ticket_loads_total` | counter | `view` (`my-tickets`, `awaiting-review`, `awaiting-approval`, `delegated`, `all-tenders`), `trigger` (`initial`, `refresh`, `automatic`), `outcome` (`success`, `error`) | Ticket list loads that finished, by view, what started them (`initial` the first load or a change of view or filters, `refresh` the user's, `automatic` the page's own: window focus, the 30 s poll, or a live event that needs a reload) and outcome (success, or error for an API, network or timeout fault). Loads superseded by a newer one are not counted. |
 | `portal_dashboard_ticket_load_duration_seconds` | histogram | `view` (`my-tickets`, `awaiting-review`, `awaiting-approval`, `delegated`, `all-tenders`), `outcome` (`success`, `error`) | Time from starting a ticket list load to its result, by view and outcome. Superseded loads are not recorded. |
 | `portal_dashboard_step_up_requests_total` | counter | — | Re-authentication (MFA step-up) requests started from the approval banner. |
+| `portal_dashboard_ticket_join_failures_total` | counter | `part` (`instance`, `plan`, `department`, `tender`) | Reads that failed while joining a task with the services that name its IDs (LLD §7.9): one per failed read, so one instance read that fails for a task counts once however many rows it affects. The row stays and says "Details unavailable". A tender the service cannot name is not a failure and is not counted. |
+| `portal_dashboard_task_actions_total` | counter | `action` (`claim`, `send_back`), `outcome` (`success`, `failure`, `error`) | Task actions that finished in the drawer. `failure` is a rejection for a reason (a conflict, a lost assignment, an ineligible user, a stopped workflow: the engine's 4xx answers); `error` is a fault (`503`, another 5xx, no response, a client timeout). An aborted call is not counted. |
 
-Plus `domain`, `service` and `environment` on every series (SDK). Cardinality: at most 5 × 2 × 2 = 20 series for the counter and 10 for the histogram per environment. Histogram buckets are the registry's `request_duration` preset. `outcome` uses the registry's vocabulary; this remote uses only `success` and `error` (`failure` is for business rejections, which a ticket load does not have).
+Plus `domain`, `service` and `environment` on every series (SDK). Cardinality: at most 5 × 3 × 2 = 30 series for the load counter, 10 for the histogram, 4 for the join failures and 6 for the task actions per environment. Histogram buckets are the registry's `request_duration` preset. `outcome` uses the registry's vocabulary: a ticket load has only `success` and `error`; a task action also has `failure` for the engine's rejections.
 
-While tickets are fixtures (LLD §15 item 1), the duration measures the simulated load. The metrics become meaningful when the ticket API replaces the fixture loader; the names and labels stay the same.
+While tickets are fixtures (LLD §15 item 1), the duration measures the simulated load, and the join and task-action metrics stay at zero. They become meaningful when the Workflow repositories are switched to the API (LLD §15 items 23, 28); the names and labels stay the same.
 
 ## Rules (checked in CI)
 
@@ -69,6 +71,8 @@ Thresholds are starting points, to be set once a real ticket API is behind the l
 |---|---|
 | No `portal_dashboard_*` series at all | Is the remote in the environment's `/remotes/manifest.json` with `ownerDomain: "portal"`? Without it the SDK cannot scope the metrics and the console shows `dashboard metrics unavailable` once. Is the shell's telemetry enabled (`runtime.json` `telemetry.enabled`) and is `/otel` routed to the collector? Did the user grant telemetry consent? |
 | Series under another `domain` or `service` | The manifest key or `ownerDomain` changed. The prefix check in the SDK then drops the points (`dashboard metrics unavailable`). Fix the manifest; renaming the metrics is a contract change |
+| Join failures up (`portal_dashboard_ticket_join_failures_total`) | The `part` says which service: `instance` and `plan` are Execution and Definition, `department` is IAM's catalogue, `tender` is the Tender service. Rows stay in the queue meanwhile, saying "Details unavailable" |
+| Task actions failing (`portal_dashboard_task_actions_total`) | `outcome="error"` is a fault (look at the Execution service and the gateway); `outcome="failure"` is the engine saying no (conflicts after a stale read are normal, a rise in lost assignments means tasks are moving fast) |
 | Error ratio up | Look at the matching `dashboard tickets failed to load` warn logs (same `view`; they carry the SDK's problem type and request id) |
 | p95 up | Compare with web-shell's Core Web Vitals and the API's `platform_http_request_duration_seconds` for the same window |
 

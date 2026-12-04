@@ -12,11 +12,13 @@ import {
   TicketTypeIcon,
 } from '../../components/DashboardIcons'
 import type { TicketItem } from '../../../domain/entities/ticket'
+import { card } from '../../theme/styles'
 
 const slaDot = {
   on_track: 'bg-emerald-500',
   warning: 'bg-amber-400',
   breached: 'bg-red-500',
+  none: '',
 } as const
 
 /** A due date is a calendar day (`YYYY-MM-DD`): the SDK formats it as that day in every time zone. */
@@ -24,45 +26,75 @@ function formatDue(day: string) {
   return formatDate(day, { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-export function TicketRow({ ticket }: { ticket: TicketItem }) {
+/** A pulsing bar where a joined field is still loading. Decorative: the page's status line says what is happening. */
+function Skeleton({ className = 'w-20' }: { className?: string }) {
+  return <span aria-hidden className={`inline-block h-3 animate-pulse rounded bg-aura-border/70 align-middle ${className}`} />
+}
+
+/** A due time is an instant (Execution): shown in the user's locale and time zone, with the time. */
+function formatDueAt(instant: string) {
+  return formatDate(instant, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+}
+
+/**
+ * One ticket. `joining`: the details that come from other services (stage, step, department, role,
+ * tender) are still loading and show skeleton text. A ticket whose join failed stays and says so.
+ */
+export function TicketRow({ ticket, joining = false, onOpen }: { ticket: TicketItem; joining?: boolean; onOpen?: () => void }) {
   const t = useT(APP_ID)
+  const tenderMissing = !ticket.tenderTitle
   return (
     // Laid out by the card's own width (a container query), not the viewport's: the list shares the
-    // row with the right panel, so at 1280px a viewport breakpoint squeezed the title column to zero.
-    <article className="@container rounded-xl border border-aura-border bg-aura-surface px-4 py-4 shadow-sm transition-shadow hover:shadow-md">
-      <div className="flex flex-col gap-3 @4xl:flex-row @4xl:items-center">
+    // row with the right panel, so at 1280px a viewport breakpoint squeezed the title column to zero. The row
+    // layout starts at 72rem of the card (the base size is 14px, as in web-shell): below it the card stacks.
+    <article className={`@container ${card} px-4 py-4 transition-shadow hover:shadow-md`}>
+      <div className="flex flex-col gap-3 @6xl:flex-row @6xl:items-center">
       <div className="flex min-w-0 flex-1 gap-3">
         <TicketTypeIcon />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold text-aura-text">
-            {ticket.tenderTitle}
+            {onOpen ? (
+              <button type="button" onClick={onOpen} data-task-trigger={ticket.id} className="max-w-full cursor-pointer truncate text-start hover:underline">
+                {joining && tenderMissing ? <Skeleton className="w-48" /> : tenderMissing ? t('ticket.detailsUnavailable') : ticket.tenderTitle}
+              </button>
+            ) : joining && tenderMissing ? (
+              <Skeleton className="w-48" />
+            ) : tenderMissing ? (
+              t('ticket.detailsUnavailable')
+            ) : (
+              ticket.tenderTitle
+            )}
           </h3>
-          <p className="text-xs text-slate-500 dark:text-aura-muted">{t('ticket.client', { client: ticket.client })}</p>
+          {ticket.client ? <p className="text-xs text-slate-500 dark:text-aura-muted">{t('ticket.client', { client: ticket.client })}</p> : null}
+          {ticket.stepName ? <p className="text-xs font-medium text-slate-700 dark:text-aura-text">{ticket.stepName}</p> : joining ? <Skeleton className="mt-1 w-32" /> : null}
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Pill label={t('ticket.stage', { stage: ticket.stage })} />
-            <Pill label={t('ticket.deliverable', { deliverable: ticket.deliverable })} />
-            <Pill label={t('ticket.section', { section: ticket.section })} />
+            {ticket.stage ? <Pill label={t('ticket.stage', { stage: ticket.stage })} /> : joining ? <Skeleton className="w-16" /> : null}
+            {ticket.deliverable ? <Pill label={t('ticket.deliverable', { deliverable: ticket.deliverable })} /> : null}
+            {ticket.section ? <Pill label={t('ticket.section', { section: ticket.section })} /> : null}
           </div>
           {ticket.tenderDetailsUnavailable ? (
             <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-300">{t('ticket.detailsUnavailable')}</p>
+          ) : null}
+          {ticket.detailsUnavailable && !joining ? (
+            <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-300">{t('ticket.rowDetailsUnavailable')}</p>
           ) : null}
         </div>
       </div>
 
       <div className="grid shrink-0 grid-cols-2 gap-x-6 gap-y-1 text-xs text-slate-600 dark:text-aura-text @lg:grid-cols-4">
-        <Meta icon="building" label={t('ticket.department')} value={ticket.department} />
-        <Meta icon="user" label={t('ticket.roleLevel')} value={ticket.roleLevel} />
+        <Meta icon="building" label={t('ticket.department')} value={ticket.department} joining={joining} fallback={t('ticket.departmentFallback')} />
+        <Meta icon="user" label={t('ticket.roleLevel')} value={ticket.roleLevel} joining={joining} fallback="—" />
         <div>
           <p className="text-[0.65rem] text-slate-500 dark:text-aura-muted">{t('ticket.dueDate')}</p>
           <p className="inline-flex items-center gap-1.5 font-medium text-slate-800 dark:text-aura-text">
             <IconCalendar className="h-4 w-4 text-slate-400 dark:text-aura-muted" />
-            {formatDue(ticket.dueDate)}
+            {ticket.dueAt ? formatDueAt(ticket.dueAt) : ticket.dueDate ? formatDue(ticket.dueDate) : '—'}
           </p>
         </div>
         <div>
           <p className="text-[0.65rem] text-slate-500 dark:text-aura-muted">{t('ticket.slaState')}</p>
           <p className="inline-flex items-center gap-1.5 font-medium text-slate-800 dark:text-aura-text">
-            <span className={`h-2 w-2 rounded-full ${slaDot[ticket.slaState]}`} />
+            {ticket.slaState === 'none' ? null : <span className={`h-2 w-2 rounded-full ${slaDot[ticket.slaState]}`} />}
             {t(`sla.${ticket.slaState}`)}
           </p>
         </div>
@@ -105,10 +137,14 @@ function Meta({
   label,
   value,
   icon,
+  joining = false,
+  fallback = '—',
 }: {
   label: string
   value: string
   icon: 'building' | 'user'
+  joining?: boolean
+  fallback?: string
 }) {
   const Icon = icon === 'building' ? IconBuilding : IconUser
   return (
@@ -116,7 +152,7 @@ function Meta({
       <p className="text-[0.65rem] text-slate-500 dark:text-aura-muted">{label}</p>
       <p className="inline-flex items-center gap-1.5 font-medium text-slate-800 dark:text-aura-text">
         <Icon className="h-4 w-4 shrink-0 text-slate-400 dark:text-aura-muted" />
-        {value}
+        {value || (joining ? <Skeleton /> : fallback)}
       </p>
     </div>
   )

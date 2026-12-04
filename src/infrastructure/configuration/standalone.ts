@@ -21,10 +21,9 @@ export const RUNTIME_CONFIG_TIMEOUT_MS = 5000
 /**
  * The standalone page only (main.tsx): with no shell, this page is the host page, so it does what
  * web-shell's bootstrap does, in the SDK's order: load /config/runtime.json, set the page identity
- * with the file's `environment`, then set the config. The config gives `auth.signInUrl`, where
- * goToSignIn (src/infrastructure/auth/signIn.ts) sends the user. A missing or invalid file is a `warn` (the SDK writes warnings to
+ * with the file's `environment`, then set the config. The config's `auth.signInUrl` is not used by this remote any more (the shell signs out). A missing or invalid file is a `warn` (the SDK writes warnings to
  * the console while logging is off, in every environment) and the page still renders, as
- * FALLBACK_ENVIRONMENT, with logout reloading the page root (no auth.signInUrl). Never rejects.
+ * FALLBACK_ENVIRONMENT. Never rejects.
  * Inside web-shell this never runs: the shell owns both.
  */
 export async function startStandalone(): Promise<void> {

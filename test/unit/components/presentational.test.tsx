@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { BrandLogo } from '../../../src/presentation/components/BrandLogo'
 import { FilterSelect } from '../../../src/presentation/pages/DashboardPage'
 import {
   IconAlertCircle,
@@ -39,7 +38,6 @@ import {
   TicketTypeIcon,
 } from '../../../src/presentation/components/DashboardIcons'
 import { TicketRow } from '../../../src/presentation/widgets/dashboard/TicketRow'
-import { ThemePicker } from '../../../src/presentation/components/ThemePicker'
 import { ticketsInView } from '../../../src/domain/rules/views'
 import { FIXTURE_TICKETS } from '../../../src/infrastructure/fixtures/tickets'
 
@@ -49,16 +47,6 @@ import type { TicketItem } from '../../../src/domain/entities/ticket'
 const views = ['my-tickets', 'awaiting-review', 'awaiting-approval', 'delegated', 'all-tenders'] as const
 
 describe('presentational components', () => {
-  it('renders both logo variants', () => {
-    const { rerender } = render(<BrandLogo />)
-    // Bundled imports, not public '/image/…' paths (those load from the shell's origin in the shell).
-    expect(screen.getByAltText('Beyond Code').getAttribute('src')).toMatch(/assets\/images\/logo\.png$/)
-    rerender(<BrandLogo variant="main" theme="dark" className="extra" size={80} />)
-    expect(screen.getByAltText('BCBP Solutions').getAttribute('src')).toMatch(/logo-main-white\.png$/)
-    rerender(<BrandLogo variant="main" theme="light" />)
-    expect(screen.getByAltText('BCBP Solutions').getAttribute('src')).toMatch(/logo-main-black\.png$/)
-  })
-
   it('renders every icon export', () => {
     const icons = [
       IconSidebar,
@@ -129,53 +117,6 @@ describe('presentational components', () => {
     expect(screen.getByText(`From ${delegated.delegatedFrom}`)).toBeInTheDocument()
     rerender(<TicketRow ticket={bare} />)
     expect(screen.queryByText('Restricted')).not.toBeInTheDocument()
-  })
-
-  it('opens the theme picker, selects a theme, and ignores a click inside the panel', async () => {
-    const user = userEvent.setup()
-    const onOpenChange = vi.fn()
-    const onSelect = vi.fn()
-    render(
-      <ThemePicker activeThemeId="light" open onOpenChange={onOpenChange} onSelect={onSelect} />,
-    )
-    await user.click(screen.getByRole('menuitemradio', { name: 'Dark mode' }))
-    await user.click(screen.getByRole('menuitemradio', { name: 'Cupcake' }))
-    expect(onSelect).toHaveBeenCalledWith('cupcake')
-    expect(onSelect).toHaveBeenCalledWith('dark')
-    expect(onOpenChange).toHaveBeenCalledWith(false)
-
-    onOpenChange.mockClear()
-    await user.click(screen.getByRole('menu', { name: 'Themes' }))
-    expect(onOpenChange).not.toHaveBeenCalled()
-  })
-
-  it('closes the theme picker on an outside click and toggles from the trigger', async () => {
-    const user = userEvent.setup()
-    const onOpenChange = vi.fn()
-    const closed = render(
-      <ThemePicker activeThemeId="light" open={false} onOpenChange={onOpenChange} onSelect={vi.fn()} />,
-    )
-    await user.click(screen.getByRole('button', { name: 'Choose theme' }))
-    expect(onOpenChange).toHaveBeenCalledWith(true)
-    closed.unmount()
-    onOpenChange.mockClear()
-    render(
-      <div>
-        <button type="button">outside</button>
-        <ThemePicker
-          activeThemeId="dark"
-          open
-          onOpenChange={onOpenChange}
-          onSelect={vi.fn()}
-        />
-      </div>,
-    )
-    await user.click(screen.getByRole('button', { name: 'outside' }))
-    expect(onOpenChange).toHaveBeenCalledWith(false)
-
-    onOpenChange.mockClear()
-    await user.click(screen.getByRole('button', { name: 'Choose theme' }))
-    expect(onOpenChange).toHaveBeenCalledWith(false)
   })
 
   it('renders both filter select layouts', async () => {

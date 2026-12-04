@@ -14,7 +14,7 @@ describe('user management (read:members / manage:members, as IAM allows)', () =>
   it('shows the list without actions to read:members', async () => {
     openUserManagement(VIEWER)
     expect(await screen.findByRole('heading', { name: 'User management' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'User management' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'User management' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Invite user' })).not.toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'Actions' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()

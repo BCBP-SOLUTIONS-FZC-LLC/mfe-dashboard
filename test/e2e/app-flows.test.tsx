@@ -11,17 +11,15 @@ describe('dashboard flows', () => {
     vi.restoreAllMocks()
   })
 
-  it('filters tickets, searches, and logs out from the host router', async () => {
+  it('filters tickets and searches them, with no frame of its own (the shell draws it)', async () => {
     const user = userEvent.setup()
-    const onLogout = vi.fn()
     render(
       <MemoryRouter initialEntries={['/']}>
-        <App userLabel="balaji.selvarangam@bcbpsolutions.com" onLogout={onLogout} />
+        <App />
       </MemoryRouter>,
     )
 
     expect(screen.getAllByText('Updating…').length).toBeGreaterThan(0)
-    expect(screen.getByText('BS')).toBeInTheDocument()
     expect(await screen.findByText('IT Infrastructure Modernization')).toBeInTheDocument()
     expect(screen.getByText(/Tickets are retained below/)).toBeInTheDocument()
     expect(screen.getByText('Tender Details Unavailable')).toBeInTheDocument()
@@ -31,6 +29,10 @@ describe('dashboard flows', () => {
     expect(await screen.findByText('Offshore Wind Substation')).toBeInTheDocument()
     expect(screen.queryByText(/Tickets are retained below/)).not.toBeInTheDocument()
     expect(screen.queryByText('Tender Details Unavailable')).not.toBeInTheDocument()
+    // The shell draws the frame: no sidebar, header, user menu, theme picker or logout here.
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Logout|Sign out/ })).not.toBeInTheDocument()
 
     await user.click(screen.getAllByRole('button', { name: /Awaiting My Approval/ })[0]!)
     expect(await screen.findByText('Hospital Campus Redevelopment')).toBeInTheDocument()
@@ -78,48 +80,17 @@ describe('dashboard flows', () => {
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled())
 
-    await user.click(screen.getByRole('button', { name: 'Hide sidebar' }))
-    expect(screen.getByRole('button', { name: 'Show sidebar' })).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: /Balaji S/ }))
-    await user.click(screen.getByRole('menuitem', { name: 'User profile' }))
-    await user.click(screen.getByRole('button', { name: /Balaji S/ }))
-    await user.click(screen.getByRole('menuitem', { name: /Language/ }))
-    await user.click(screen.getByRole('button', { name: /Balaji S/ }))
-    await user.click(screen.getByRole('menuitem', { name: /Theme mode/ }))
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    await user.click(screen.getByRole('menuitem', { name: 'Holiday management' }))
-    await user.click(screen.getByRole('button', { name: /Balaji S/ }))
-    await user.click(screen.getByRole('button', { name: /Balaji S/ }))
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /Balaji S/ }))
-    // The name carries the visible count (WCAG 2.5.3, label in name).
-    await user.click(screen.getByRole('button', { name: '3 unread notifications' }))
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Choose theme' }))
-    await user.click(screen.getByRole('menuitemradio', { name: 'Light mode' }))
-    expect(document.documentElement.dataset.theme).toBe('light')
-
-    await user.click(screen.getByRole('button', { name: 'Show sidebar' }))
-    await user.click(screen.getByRole('button', { name: 'Logout' }))
-    expect(onLogout).toHaveBeenCalledTimes(1)
-    await user.click(screen.getByRole('button', { name: /Balaji S/ }))
-    await user.click(screen.getByRole('menuitem', { name: 'Logout' }))
-    expect(onLogout).toHaveBeenCalledTimes(2)
   }, 30000)
 
-  it('searches users and falls back to the shell on logout', async () => {
+  it('searches users', async () => {
     const user = userEvent.setup()
-    const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {})
     render(
       <MemoryRouter initialEntries={['/user-management']}>
-        <App userLabel="Ada" />
+        <App />
       </MemoryRouter>,
     )
 
     expect(screen.getByRole('heading', { name: 'User management' })).toBeInTheDocument()
-    expect(screen.getByText('AD')).toBeInTheDocument()
     // Members load through the MemberRepository (listMembers).
     expect(await screen.findByText('Invited')).toBeInTheDocument()
     expect(screen.getByText('Disabled')).toBeInTheDocument()
@@ -143,22 +114,14 @@ describe('dashboard flows', () => {
 
     await user.clear(screen.getByRole('searchbox'))
     await user.click(screen.getAllByRole('button', { name: 'Edit' })[0]!)
-    await user.click(screen.getByRole('button', { name: 'Logout' }))
-    // Standalone with no auth.signInUrl in the runtime config: back to the page root.
-    expect(assign).toHaveBeenCalledWith('/')
   })
 
   it('redirects a standalone visit onto the dashboard routes', async () => {
-    const user = userEvent.setup()
     window.history.replaceState({}, '', '/unknown')
-    render(<App userLabel="User" />)
+    render(<App />)
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
-    expect(screen.getByText('US')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('link', { name: 'User management' }))
-    expect(await screen.findByRole('heading', { name: 'User management' })).toBeInTheDocument()
-    await user.click(screen.getByRole('link', { name: 'Dashboard' }))
-    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'User management' })).not.toBeInTheDocument()
+    expect(window.location.pathname).toBe('/dashboard')
   })
 
   it('keeps the last-updated label counting and leaves the filter drawer open for other keys', async () => {
@@ -166,7 +129,7 @@ describe('dashboard flows', () => {
     vi.setSystemTime(new Date('2026-10-27T12:00:00Z'))
     render(
       <MemoryRouter initialEntries={['/']}>
-        <App userLabel="User" onLogout={vi.fn()} />
+        <App />
       </MemoryRouter>,
     )
     await act(async () => {

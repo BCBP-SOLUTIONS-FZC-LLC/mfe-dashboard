@@ -25,7 +25,7 @@ const literalKeys = new Set([...code.matchAll(/\bt\(\s*'([^']+)'/g)].map((m) => 
 // Keys built at runtime, from closed sets. `satisfies` makes a new view, SLA state or user status a
 // type error here until its messages are listed.
 const views = { 'my-tickets': 1, 'awaiting-review': 1, 'awaiting-approval': 1, delegated: 1, 'all-tenders': 1 } satisfies Record<DashboardView, 1>
-const sla = { on_track: 1, warning: 1, breached: 1 } satisfies Record<SlaState, 1>
+const sla = { on_track: 1, warning: 1, breached: 1, none: 1 } satisfies Record<SlaState, 1>
 const userStatuses = ['Active', 'Invited', 'Disabled'] as const
 
 const dynamic: Record<string, string[]> = {
@@ -33,8 +33,8 @@ const dynamic: Record<string, string[]> = {
   'views.${v.id}.subtitle': Object.keys(views).map((v) => `views.${v}.subtitle`),
   'sla.${ticket.slaState}': Object.keys(sla).map((s) => `sla.${s}`),
   'users.status.${user.status}': userStatuses.map((s) => `users.status.${s}`),
-  // AppShellLayout falls back to the locale code for a language without a name.
-  'language.${locale}': ['language.en'],
+  // The Admin group's items: useAdminMenu names the keys. Nothing renders it since the sidebar went (the shell draws the Admin sub-menu), so these are kept only with the hook.
+  'nav.admin.${item.id} (useAdminMenu)': ['users', 'departments', 'groupMappings', 'settings', 'audit'].map((id) => `nav.admin.${id}`),
 }
 const dynamicKeys = new Set(Object.values(dynamic).flat())
 
@@ -51,7 +51,7 @@ describe('en catalog', () => {
     expect(code).toContain('t(`views.${v.id}.subtitle`')
     expect(code).toContain('t(`sla.${ticket.slaState}`')
     expect(code).toContain('t(`users.status.${user.status}`')
-    expect(code).toContain('`language.${locale}`')
+    expect(code).toContain("label: 'nav.admin.users'")
   })
 
   it('has no unused keys', () => {
@@ -59,7 +59,7 @@ describe('en catalog', () => {
   })
 
   it('formats every message through the SDK', async () => {
-    const vars = { count: 2, mins: 2, view: 'View', client: 'C', stage: 'S', deliverable: 'D', section: 'S', name: 'N', from: 'a', to: 'b' }
+    const vars = { count: 2, mins: 2, view: 'View', client: 'C', stage: 'S', deliverable: 'D', section: 'S', name: 'N', from: 'a', to: 'b', date: 'D', trace: 'X' }
     // The runtime from test/setup.ts has the catalog registered; load it for the active locale.
     const { setLocale } = await import('@bcbp-solutions-fzc-llc/frontend-sdk/i18n')
     await setLocale('en')

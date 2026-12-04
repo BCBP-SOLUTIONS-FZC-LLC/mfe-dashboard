@@ -44,7 +44,12 @@ describe('the SDK is used, not reimplemented', () => {
   })
 
   it('calls APIs through the SDK (useApi / ApiClient), not fetch or XHR', () => {
-    expect(offenders(/\bfetch\(|XMLHttpRequest|from ['"](axios|ky|swr|@tanstack\/react-query)['"]/)).toEqual([])
+    expect(offenders(/\bfetch\(|XMLHttpRequest|from ['"](axios|ky|swr)['"]/)).toEqual([])
+  })
+
+  it('uses TanStack Query only in src/app and presentation feature hooks (ADR 0010)', () => {
+    const outside = offenders(/from ['"]@tanstack\/react-query['"]/).filter((f) => !/^src\/(app|presentation\/features)\//.test(f))
+    expect(outside).toEqual([])
   })
 
   it('reads the user, roles and tokens from the SDK, never from the token or cookies itself', () => {
@@ -66,7 +71,7 @@ describe('the SDK is used, not reimplemented', () => {
   })
 
   it('signs out with useSignOut; location.assign is only the no-shell fallback', () => {
-    expect(offenders(/location\.(assign|replace|href\s*=)/, { 'src/infrastructure/auth/signIn.ts': 'goToSignIn, no shell' })).toEqual([])
+    expect(offenders(/location\.(assign|replace|href\s*=)/)).toEqual([])
   })
 
   it('records metrics with frontend-sdk/metrics in src/infrastructure/telemetry/metrics.ts only, never OpenTelemetry or a Prometheus client directly', () => {

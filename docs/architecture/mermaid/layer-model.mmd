@@ -8,19 +8,19 @@ graph TD
         appRoot["App.tsx (exposed ./App)\nprops userLabel?, onLogout? · WithDependencies\nown BrowserRouter at the workspace basename, or the host's router"]
         bootstrap["bootstrap/\nmain.tsx: standalone entry (fonts, theme, startStandalone, MFEErrorBoundary)\nremote.ts: placeholder entry (the shell loads remoteEntry.js only)"]
         providers["providers/dependencies.ts\ncreateDependencies(overrides): Fixture*Repository + metricsTelemetry\n→ use cases (one instance per App)"]
-        routesL["routes/DashboardRoutes.tsx · layouts/AppShellLayout.tsx\nsidebar, search, theme, user menu, logout · page MFEErrorBoundary"]
+        routesL["routes/DashboardRoutes.tsx · layouts/PageLayout.tsx\nthe page outlet only (the shell draws the frame) · page MFEErrorBoundary"]
         config["configuration/\ni18n.ts: registerNamespace('dashboard') · locales/en.json\nstyles/index.css"]
     end
 
     subgraph presentation["Presentation  —  src/presentation/"]
         pages["pages/\nDashboardPage (views, KPIs, filters, load states, step-up banner)\nUserManagementPage (list, search, Invite/Edit when allowed)"]
-        widgets["widgets/dashboard/ · components/ · theme/\nTicketRow (container queries) · DashboardRightPanel\nBrandLogo · ThemePicker · DashboardIcons · Aura CSS"]
-        features["features/\nuseDashboardData (tickets: load states, refresh, telemetry)\nuseLoadable → useDashboardSummary · useDashboardInfo · useMembers\nuseMemberAccess (read:members / manage:members, read-only)"]
+        widgets["widgets/dashboard/ · components/ · theme/\nTicketRow (container queries) · DashboardRightPanel\nSearchField · DashboardIcons · Aura CSS"]
+        features["features/\nuseDashboardData (tickets: load states, refresh, telemetry)\nuseLoadable → useDashboardSummary · useMembers\nuseMemberAccess (read:members / manage:members, read-only)"]
         deps["dependencies.tsx\nDependenciesProvider · useDependencies()\n{ useCases, telemetry }"]
     end
 
     subgraph application["Application  —  src/application/ (no React, browser or SDK)"]
-        usecases["use-cases/\nLoadTicketQueueUseCase · LoadDashboardSummaryUseCase\nGetDashboardInfoUseCase · ListMembersUseCase\nclasses with execute(query), signal passed through"]
+        usecases["use-cases/\nLoadTicketQueueUseCase · LoadDashboardSummaryUseCase\nListMembersUseCase\nclasses with execute(query), signal passed through"]
         ports["ports/\nDashboardTelemetry: ticketLoadFinished, stepUpRequested"]
     end
 
@@ -33,7 +33,7 @@ graph TD
     subgraph infrastructure["Infrastructure  —  src/infrastructure/"]
         fixtures["fixtures/\nFixtureTicketRepository (due days from today, abortable delay)\nFixtureDashboardInfoRepository · FixtureMemberRepository\nlater: api/*ApiRepository on the SDK's ApiClient"]
         telemetry["telemetry/metrics.ts\nmetricsTelemetry: 3 Tier 3 portal_dashboard_* metrics via getServiceMeter"]
-        infraOther["configuration/standalone.ts: runtime.json → initializeCore → setRuntimeConfig\nstorage/themePreference.ts: storage('dashboard')\nauth/signIn.ts: goToSignIn → auth.signInUrl or /"]
+        infraOther["configuration/standalone.ts: runtime.json → initializeCore → setRuntimeConfig"]
     end
 
     shared["Shared  —  src/shared/ (nothing of ours)\nconstants/app (APP_ID) · hooks: useDismiss, useFocusTrap, useNow\nui/themes · types/appShellContext · assets/images"]

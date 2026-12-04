@@ -8,9 +8,16 @@ import type { TicketItem } from '../entities/ticket'
 
 export type LoadOptions = { signal: AbortSignal }
 
+/**
+ * What a queue load has so far. The first report carries the rows with their joined fields still
+ * empty (`joining`); the last carries the finished rows. `hasMore` is true while a list has more
+ * pages than the load fetched, so counts read "n+".
+ */
+export type QueueProgress = { tickets: readonly TicketItem[]; hasMore: boolean; joining: boolean }
+
 export interface TicketRepository {
   /** The signed-in user's tickets. `refresh` marks a user-requested reload. */
-  list(o: LoadOptions & { refresh?: boolean }): Promise<readonly TicketItem[]>
+  list(o: LoadOptions & { refresh?: boolean; onProgress?: (progress: QueueProgress) => void }): Promise<readonly TicketItem[]>
   /** Reference values for the role and tender filters. */
   filterReference(o: LoadOptions): Promise<{ roleLevels: readonly string[]; tenders: readonly (readonly [string, string])[] }>
 }

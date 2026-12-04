@@ -5,7 +5,8 @@ export type DashboardView =
   | 'delegated'
   | 'all-tenders'
 
-export type SlaState = 'on_track' | 'warning' | 'breached'
+/** `none`: the task has no due time, so no chip is shown. */
+export type SlaState = 'on_track' | 'warning' | 'breached' | 'none'
 
 export type TicketItem = {
   id: string
@@ -24,6 +25,22 @@ export type TicketItem = {
   unreadComments: number
   tenderDetailsUnavailable?: boolean
   status: string
+  /** Planned (WF) fields, set for tickets that come from Execution (all optional, so fixtures stay valid). */
+  instanceId?: string
+  nodeKey?: string
+  /** Sent back on every task action. */
+  recordVersion?: number
+  assigneeMode?: 'single' | 'all'
+  assigneeCount?: number
+  /** Engine task status, e.g. `READY`. */
+  taskStatus?: string
+  /** The plan node's stage type (`review`, `approve`, …); the review and approval views key on it. */
+  stageType?: string
+  stepName?: string
+  /** UTC instant, or null/absent when the task has no due time. `dueDate` is '' for such a ticket. */
+  dueAt?: string | null
+  /** An instance, plan, tender or people join failed: the row stays and says "Details unavailable". */
+  detailsUnavailable?: boolean
 }
 
 export type DashboardFilters = {

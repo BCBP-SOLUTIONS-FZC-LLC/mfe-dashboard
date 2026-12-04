@@ -2,13 +2,12 @@
 // The signed-in user, sign-out, the workspace and the route templates come from the platform SDK:
 // the shell's singleton inside web-shell, the SDK's anonymous defaults standalone. Props the shell
 // passes still win, so a shell that sends userLabel/onLogout keeps working unchanged.
-import { useCallback, useState, type ReactNode } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { useEffect, useState, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useInRouterContext } from 'react-router-dom'
 import { DashboardRoutes, workspaceBasename, type DashboardRoutesProps } from './routes/DashboardRoutes'
-import { useCurrentUser, useSignOut } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
-import { goToSignIn } from '../infrastructure/auth/signIn'
 import { DependenciesProvider, useProvidedDependencies } from '../presentation/dependencies'
-import { createDependencies } from './providers/dependencies'
+import { createDependencies, defaultInfrastructure } from './providers/dependencies'
 import './configuration/i18n'
 import './styles/index.css'
 
@@ -17,11 +16,23 @@ export type DashboardAppProps = DashboardRoutesProps
 
 export { workspaceBasename }
 
-/** The composition root's implementations, unless an outer provider (a test) supplies its own. */
+/**
+ * The composition root's implementations, unless an outer provider (a test) supplies its own, and the
+ * mount's QueryClient (ADR 0010): one per mount, shared by the join's cache and the drawer's queries,
+ * cleared when the mount goes.
+ */
 function WithDependencies({ children }: { children: ReactNode }) {
   const provided = useProvidedDependencies()
-  const [own] = useState(createDependencies)
-  return <DependenciesProvider value={provided ?? own}>{children}</DependenciesProvider>
+  const [own] = useState(() => {
+    const infra = defaultInfrastructure()
+    return { infra, deps: createDependencies(infra) }
+  })
+  useEffect(() => () => own.infra.queryClient.clear(), [own])
+  return (
+    <QueryClientProvider client={own.infra.queryClient}>
+      <DependenciesProvider value={provided ?? own.deps}>{children}</DependenciesProvider>
+    </QueryClientProvider>
+  )
 }
 
 export default function App(props: DashboardAppProps) {
@@ -32,16 +43,7 @@ export default function App(props: DashboardAppProps) {
   )
 }
 
-function AppRoutes({ userLabel, onLogout }: DashboardAppProps) {
-  const user = useCurrentUser()
-  const signOut = useSignOut()
-  // Global sign-out (the identity provider's session ends too). useSignOut rejects when no shell
-  // provides signOut (standalone); fall back to the shell's sign-in page then.
-  const sdkLogout = useCallback(() => {
-    signOut().catch(goToSignIn)
-  }, [signOut])
-  const props = { userLabel: userLabel ?? user?.email ?? user?.name, onLogout: onLogout ?? sdkLogout }
-
+function AppRoutes(props: DashboardAppProps) {
   if (useInRouterContext()) {
     return <DashboardRoutes {...props} />
   }

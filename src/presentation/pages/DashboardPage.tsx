@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { formatNumber, problemMessage } from '@bcbp-solutions-fzc-llc/frontend-sdk/i18n'
 import { isProblemError } from '@bcbp-solutions-fzc-llc/frontend-sdk/problem'
 import { useHasPermission, useStepUp, useT } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
@@ -16,8 +16,9 @@ import {
   IconRefresh,
   KpiViewIcon,
 } from '../components/DashboardIcons'
-import type { AppShellOutletContext } from '../../shared/types/appShellContext'
+import { SearchField } from '../components/SearchField'
 import { DashboardRightPanel } from '../widgets/dashboard/DashboardRightPanel'
+import { TaskDrawer } from '../widgets/dashboard/TaskDrawer'
 import { TicketRow } from '../widgets/dashboard/TicketRow'
 import { useDashboardData } from '../features/tickets/useDashboardData'
 import { useDismiss } from '../../shared/hooks/useDismiss'
@@ -27,7 +28,8 @@ import { searchTickets } from '../../domain/rules/filters'
 import { useDependencies } from '../dependencies'
 import { useDashboardSummary } from '../features/summary/useDashboardSummary'
 import type { DashboardFilters, DashboardView } from '../../domain/entities/ticket'
-import { dashBorderClass, dashSurfaceClass } from '../theme/themeMode'
+import { dashSurfaceClass } from '../theme/themeMode'
+import { btnOutline, btnPrimary, card, drawerPanel, drawerScrim, input, pageSubtitle, pageTitle } from '../theme/styles'
 
 // Labels and subtitles: `views.<id>.label` and `views.<id>.subtitle` in the dashboard catalog.
 const VIEWS: { id: DashboardView; adminOnly?: boolean }[] = [
@@ -88,8 +90,12 @@ function lastUpdatedLabel(t: (key: string, vars?: Record<string, number>) => str
 }
 
 export default function DashboardPage() {
-  const { search } = useOutletContext<AppShellOutletContext>()
+  // The shell's header has no search: the page owns it.
+  const [search, setSearch] = useState('')
   const [view, setView] = useState<DashboardView>('my-tickets')
+  // `?task=<id>` opens the task drawer (B2); notification links and rows use it.
+  const [params, setParams] = useSearchParams()
+  const openTaskId = params.get('task')
   const [filters, setFilters] = useState<DashboardFilters>(defaultFilters)
   const [filtersDrawerOpen, setFiltersDrawerOpen] = useState(false)
   const filtersDrawerRef = useRef<HTMLElement>(null)
@@ -105,6 +111,13 @@ export default function DashboardPage() {
 
   // KPI counts, SLA overview, filter options, notifications, delegation (loadDashboardSummary).
   const { data: summary, failed: summaryFailed, retry: retrySummary } = useDashboardSummary(canSeeAllTenders)
+  const setTask = (id: string | null) =>
+    setParams((p) => {
+      const next = new URLSearchParams(p)
+      if (id) next.set('task', id)
+      else next.delete('task')
+      return next
+    })
   const { telemetry } = useDependencies()
 
   const visibleViews = useMemo(
@@ -112,7 +125,7 @@ export default function DashboardPage() {
     [canSeeAllTenders],
   )
 
-  const { loadState, tickets, cachedAt, refreshing, refresh, error } = useDashboardData({
+  const { loadState, tickets, cachedAt, refreshing, refresh, error, joining, hasMore } = useDashboardData({
     view,
     filters,
     canSeeAllTenders,
@@ -127,13 +140,16 @@ export default function DashboardPage() {
   // (SessionContext.mfaFreshnessSeconds) and redirects back here after re-authentication.
   const stepUp = useStepUp()
   const showMfaBanner = view === 'awaiting-approval' && stepUp.needed
-  const showTenderError = tickets.some((t) => t.tenderDetailsUnavailable)
+  const showTenderError = tickets.some((t) => t.tenderDetailsUnavailable || t.detailsUnavailable)
 
   return (
     <>
           <div className="mb-6">
-            <h1 className="text-2xl font-bold">{t('dashboard.title')}</h1>
-            <p className="text-sm text-aura-muted">{t('dashboard.subtitle')}</p>
+            <h1 className={pageTitle}>{t('dashboard.title')}</h1>
+            <p className={pageSubtitle}>{t('dashboard.subtitle')}</p>
+            <div className="mt-4 flex">
+              <SearchField value={search} onChange={setSearch} label={t('search.tickets')} />
+            </div>
           </div>
 
           {/* The KPI counts, filter options and right panel come from the summary: without it they
@@ -161,7 +177,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setView(v.id)}
                 aria-pressed={view === v.id}
-                className={`cursor-pointer rounded-2xl border p-4 text-start shadow-sm transition-all hover:shadow-md ${
+                className={`cursor-pointer rounded-[18px] border p-4 text-start shadow-sm transition-all hover:shadow-md ${
                   KPI_CARD_STYLE[v.id].surface
                 } ${view === v.id ? KPI_CARD_STYLE[v.id].active : ''}`}
               >
@@ -170,7 +186,7 @@ export default function DashboardPage() {
                   <IconChevronRight className="h-5 w-5 text-aura-muted" />
                 </div>
                 <p className="mt-3 text-xs font-medium text-aura-muted dark:text-aura-text">{t(`views.${v.id}.label`)}</p>
-                <p className="text-2xl font-bold text-aura-text">{summary ? formatNumber(summary.viewCounts[v.id]) : '—'}</p>
+                <p className="text-2xl font-bold text-aura-text">{summary ? (summary.hasMore ? t('kpi.countMore', { count: formatNumber(summary.viewCounts[v.id]) }) : formatNumber(summary.viewCounts[v.id])) : '—'}</p>
                 <p className="mt-1 text-[0.65rem] text-aura-muted dark:text-aura-text">{t(`views.${v.id}.subtitle`)}</p>
               </button>
             ))}
@@ -200,7 +216,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setFiltersDrawerOpen(true)}
               data-filters-trigger
-              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium ${dashBorderClass} ${dashSurfaceClass} hover:bg-aura-hover`}
+              className={btnOutline}
               aria-expanded={filtersDrawerOpen}
             >
               <IconFilter className="h-4 w-4 text-aura-secondary" />
@@ -217,18 +233,18 @@ export default function DashboardPage() {
             <>
               {/* A press here is outside the drawer, which useDismiss closes. Not a button: the focus
                   trap keeps keyboard focus in the drawer, which has its own close button and Escape. */}
-              <div data-testid="filters-backdrop" aria-hidden="true" className="fixed inset-0 z-40 bg-black/30" />
+              <div data-testid="filters-backdrop" aria-hidden="true" className={drawerScrim} />
               <aside
                 ref={filtersDrawerRef}
-                className="fixed inset-y-0 end-0 z-50 flex w-[min(100%,20rem)] flex-col border-s border-gray-200 bg-white shadow-[0_8px_30px_rgba(0,0,0,0.08)] dark:border-aura-border dark:bg-aura-surface"
+                className={`${drawerPanel} max-w-xs`}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="dashboard-filters-title"
               >
-                <div className="flex shrink-0 items-center justify-between border-b border-gray-200 px-5 py-4 dark:border-aura-border">
+                <div className="flex shrink-0 items-center justify-between border-b border-aura-border px-5 py-4">
                   <h2
                     id="dashboard-filters-title"
-                    className="text-lg font-bold tracking-tight text-aura-text"
+                    className="text-lg font-semibold text-aura-text"
                   >
                     {t('filters.title')}
                   </h2>
@@ -296,18 +312,18 @@ export default function DashboardPage() {
                     stacked
                   />
                 </div>
-                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-gray-200 px-5 py-4 dark:border-aura-border">
+                <div className="flex shrink-0 items-center justify-between gap-3 border-t border-aura-border px-5 py-4">
                   <button
                     type="button"
                     onClick={() => setFilters(defaultFilters)}
-                    className="cursor-pointer rounded-lg bg-gray-100 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-200 dark:bg-aura-input dark:text-aura-text dark:hover:bg-aura-hover"
+                    className={btnOutline}
                   >
                     {t('filters.clear')}
                   </button>
                   <button
                     type="button"
                     onClick={() => setFiltersDrawerOpen(false)}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-aura-secondary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90"
+                    className={btnPrimary}
                   >
                     {t('filters.apply')}
                     <IconChevronRight className="h-4 w-4" aria-hidden />
@@ -333,11 +349,26 @@ export default function DashboardPage() {
             </div>
           ) : null}
 
+          {openTaskId ? (
+            <TaskDrawer
+              key={openTaskId}
+              taskId={openTaskId}
+              onClose={() => setTask(null)}
+              // A claim, a send back or a lost assignment changes the queue and its counts.
+              onChanged={() => {
+                refresh()
+                retrySummary()
+              }}
+            />
+          ) : null}
+
           <div className="grid gap-6 xl:grid-cols-[1fr_280px]">
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-aura-text">
-                  {t('dashboard.listHeading', { view: t(`views.${view}.label`), count: visibleTickets.length })}
+                  {hasMore
+                    ? t('dashboard.listHeadingMore', { view: t(`views.${view}.label`), count: visibleTickets.length })
+                    : t('dashboard.listHeading', { view: t(`views.${view}.label`), count: visibleTickets.length })}
                 </h2>
                 <div className="flex items-center gap-2 text-xs text-aura-muted">
                   <span>{lastUpdatedLabel(t, cachedAt, now)}</span>
@@ -352,6 +383,10 @@ export default function DashboardPage() {
                   </button>
                 </div>
               </div>
+
+              {hasMore && (activeFilterCount > 0 || search.trim() !== '') ? (
+                <p className="mb-3 text-xs text-aura-muted">{t('dashboard.loadedMatchesOnly')}</p>
+              ) : null}
 
               {error ? (
                 <div
@@ -381,7 +416,7 @@ export default function DashboardPage() {
               {/* A live region that is always on the page and changes its text, so screen readers
                   announce it (a region inserted with its text already in it is often skipped). */}
               <p role="status" className="sr-only">
-                {loadState === 'loading' ? t('states.loading.body') : ''}
+                {loadState === 'loading' ? t('states.loading.body') : joining ? t('dashboard.joining') : ''}
               </p>
 
               {loadState === 'loading' ? (
@@ -420,7 +455,7 @@ export default function DashboardPage() {
                     </div>
                   ) : (
                     visibleTickets.map((ticket) => (
-                      <TicketRow key={ticket.id} ticket={ticket} />
+                      <TicketRow key={ticket.id} ticket={ticket} joining={joining} {...(ticket.instanceId ? { onOpen: () => setTask(ticket.id) } : {})} />
                     ))
                   )}
                 </div>
@@ -489,7 +524,7 @@ export function FilterSelect({
           <select
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full cursor-pointer appearance-none rounded-md border border-gray-200 bg-white py-2.5 ps-3 pe-9 text-sm text-gray-900 outline-none transition-[border-color,box-shadow] focus:border-aura-secondary/50 focus:ring-2 focus:ring-aura-secondary/15 dark:border-aura-border dark:bg-aura-input dark:text-aura-text"
+            className={`${input} cursor-pointer appearance-none pe-9`}
           >
             {options.map(([val, text]) => (
               <option key={val} value={val}>
@@ -512,7 +547,7 @@ export function FilterSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full rounded-lg border px-2 py-2 text-sm text-aura-text ${dashBorderClass} bg-aura-input`}
+        className={`${input} cursor-pointer`}
       >
         {options.map(([val, text]) => (
           <option key={val} value={val}>
@@ -534,7 +569,7 @@ function StateCard({
   children: ReactNode
 }) {
   return (
-    <div className={`rounded-xl border p-4 shadow-sm ${dashBorderClass} ${dashSurfaceClass}`}>
+    <div className={`${card} p-4`}>
       <div className="flex items-start gap-2">
         <span className="mt-0.5 shrink-0">{icon}</span>
         <div className="min-w-0 flex-1">

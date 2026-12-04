@@ -1,6 +1,6 @@
 // The loads besides the ticket list: a failed dashboard summary (KPI counts, filter options, SLA
 // overview) and a failed or slow member list say so, offer Retry, and recover.
-import { act, render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NetworkError } from '@bcbp-solutions-fzc-llc/frontend-sdk/problem'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
@@ -78,8 +78,7 @@ describe('dashboard summary failure', () => {
 
     info.failing = false
     await userEvent.click(within(alert.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: 'Retry' }))
-    await act(async () => {})
-    expect(screen.queryByText('Ticket counts, filter options and the SLA overview could not be loaded.')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('Ticket counts, filter options and the SLA overview could not be loaded.')).not.toBeInTheDocument(), { timeout: 4000 })
   })
 })
 

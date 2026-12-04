@@ -1,75 +1,33 @@
+// App mounted by the shell: the shell draws the frame (sidebar, header, user menu, sign-out), so the
+// remote draws only its page, reads nothing for chrome, and ignores the optional props older shells send.
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import type { ReactNode } from 'react'
-import { PlatformProvider, type ShellContextValue } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
-import { startPlatform } from '../../fixtures/platform'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../../../src/app/App'
-
-const user = { sub: 'u-1', name: 'Ada Lovelace', email: 'ada.lovelace@example.com' }
-
-// A fresh SDK runtime signed in as `user`, under a shell whose signOut the test controls (the test
-// platform's own shell has none).
-function shellWith(signOut?: ShellContextValue['signOut']) {
-  startPlatform({ user })
-  const shell: ShellContextValue = { user, locale: 'en', switchWorkspace: async () => {}, signOut }
-  return ({ children }: { children: ReactNode }) => <PlatformProvider shell={shell}>{children}</PlatformProvider>
-}
-
-async function logout() {
-  const u = userEvent.setup()
-  await u.click(await screen.findByRole('button', { name: /Ada L/ }))
-  await u.click(screen.getByRole('menuitem', { name: 'Logout' }))
-}
+import { startPlatform } from '../../fixtures/platform'
 
 describe('App mounted by the shell (platform SDK)', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('shows the signed-in user from the SDK session', async () => {
+  it('draws the page only: no navigation, banner, user menu, theme picker or sign-out', async () => {
     window.history.replaceState({}, '', '/t/test/dashboard')
-    const platform = startPlatform({ user })
+    const platform = startPlatform({ user: { sub: 'u-1', name: 'Ada Lovelace', email: 'ada.lovelace@example.com' } })
     render(<App />, { wrapper: platform.Wrapper })
-    expect(await screen.findByRole('button', { name: /Ada L/ })).toBeInTheDocument()
-    expect(screen.getByText('AL')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Ada|Logout|Sign out|Choose theme/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     platform.reset()
   })
 
-  it('uses the user name when the session has no email', async () => {
+  it('accepts the optional userLabel and onLogout props and ignores them (the contract stays)', async () => {
     window.history.replaceState({}, '', '/t/test/dashboard')
-    const platform = startPlatform({ user: { sub: 'u-2', name: 'Grace Hopper' } })
-    render(<App />, { wrapper: platform.Wrapper })
-    expect(await screen.findByText('GH')).toBeInTheDocument()
-    platform.reset()
-  })
-
-  it('signs out through the SDK', async () => {
-    window.history.replaceState({}, '', '/t/test/dashboard')
-    const signOut = vi.fn(async () => {})
-    render(<App />, { wrapper: shellWith(signOut) })
-    await logout()
-    expect(signOut).toHaveBeenCalledTimes(1)
-  })
-
-  it('falls back to the sign-in page when the shell provides no signOut', async () => {
-    window.history.replaceState({}, '', '/t/test/dashboard')
-    const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => {})
-    render(<App />, { wrapper: shellWith(undefined) })
-    await logout()
-    // No auth.signInUrl in the test platform's runtime config: the page root.
-    await vi.waitFor(() => expect(assign).toHaveBeenCalledWith('/'))
-  })
-
-  it('lets props from the shell override the SDK', async () => {
-    window.history.replaceState({}, '', '/t/test/dashboard')
-    const signOut = vi.fn(async () => {})
     const onLogout = vi.fn()
-    render(<App userLabel="grace.hopper@example.com" onLogout={onLogout} />, { wrapper: shellWith(signOut) })
-    const u = userEvent.setup()
-    await u.click(await screen.findByRole('button', { name: /Grace H/ }))
-    await u.click(screen.getByRole('menuitem', { name: 'Logout' }))
-    expect(onLogout).toHaveBeenCalledTimes(1)
-    expect(signOut).not.toHaveBeenCalled()
+    render(<App userLabel="grace.hopper@example.com" onLogout={onLogout} />)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+    expect(screen.queryByText(/grace/i)).not.toBeInTheDocument()
+    expect(onLogout).not.toHaveBeenCalled()
   })
 })

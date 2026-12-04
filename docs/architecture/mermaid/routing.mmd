@@ -3,7 +3,7 @@ flowchart TD
     embedded{"Already inside\na router?"}
     relative["Host's router\nindex: DashboardPage\nuser-management"]
     basename["BrowserRouter\nbasename = workspacePathPrefix + slugFromPath\n(/t/acme in web-shell, empty standalone)"]
-    dash["/dashboard/* → AppShellLayout"]
+    dash["/dashboard/* → PageLayout"]
     root["/ and * → /dashboard"]
     access{"read:members or\nmanage:members?"}
     users["UserManagementPage\nInvite, Edit: manage:members, not read-only"]
