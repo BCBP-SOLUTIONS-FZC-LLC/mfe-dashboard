@@ -16,6 +16,11 @@ All notable changes to this remote are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed (2026-12-05 — Dependency bumps and a fixture fix, #44, #48, #50, #51)
+
+- **Actions and base image bumped in one branch:** `docker/login-action` 4.7.0 → 4.8.0, `github/codeql-action` 4.39.1 → 4.39.5, `sigstore/cosign-installer` 4.1.2 → 4.1.4 (`.github/workflows/ci.yml`, `release.yml`) and the `node` base image digest (`Dockerfile`).
+- **Fixed a time-dependent fixture:** `task-2`'s due time was fixed at 2026-12-03, so it read as breached once that day passed and two live-update tests failed. It is now seven days from load (`src/infrastructure/fixtures/workflow.ts`).
+
 ### Changed (2026-12-01 — Platform packages alpha.10, ADR 0010)
 
 - **Platform packages `1.0.0-alpha.6` → `1.0.0-alpha.10`** (frontend-sdk, webpack-preset, eslint-plugin, and the SDK peer range), the version web-shell 0.5.0 and mfe-admin use. Needs a matching web-shell deploy. `package.json`, `package-lock.json`; lint, arch-lint, types and unit tests pass unchanged (LLD §15 item 22).

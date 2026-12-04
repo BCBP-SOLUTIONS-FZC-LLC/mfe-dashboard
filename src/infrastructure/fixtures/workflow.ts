@@ -28,7 +28,7 @@ const task = (over: Partial<WorkflowTask>): WorkflowTask => ({
 
 const TASKS: WorkflowTask[] = [
   task({ id: 'task-1' }),
-  task({ id: 'task-2', instanceId: 'inst-2', nodeKey: 'approve_1', status: 'IN_PROGRESS', dueAt: '2026-12-03T00:00:00Z', recordVersion: 2 }),
+  task({ id: 'task-2', instanceId: 'inst-2', nodeKey: 'approve_1', status: 'IN_PROGRESS', dueAt: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(), recordVersion: 2 }),
   task({ id: 'task-3', instanceId: 'inst-2', nodeKey: 'prep_1', departmentId: 'dept-estimating', assigneeMode: 'all', assigneeCount: 2 }),
 ]
 
