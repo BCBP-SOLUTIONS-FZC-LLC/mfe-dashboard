@@ -1,0 +1,73 @@
+# The local gateway: Envoy in front of the mock Workflow and IAM API (docker-compose.yml), standing in for the
+# platform's API gateway. Listens on 8080 (published as 5018).
+#   /healthz                              -> answered here
+#   /api/v1/tasks, /instances, /workflows,
+#   /users:batch, /departments            -> mock-api (scripts/mock-workflow-api.mjs)
+#   anything else                         -> 404 (never the SPA)
+# Like the production gateway it sets the identity headers itself and overwrites any the client sends: the
+# caller is a fixed development user, and the token is NOT validated here. Local only. The browser calls it
+# from web-shell (http://localhost:5001) or the standalone page (http://localhost:5002), so it answers CORS.
+admin:
+  address: { socket_address: { address: 127.0.0.1, port_value: 9901 } }
+static_resources:
+  listeners:
+    - name: gateway
+      address: { socket_address: { address: 0.0.0.0, port_value: 8080 } }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                '@type': type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: dashboard_gateway
+                generate_request_id: true
+                http_filters:
+                  - name: envoy.filters.http.cors
+                    typed_config:
+                      '@type': type.googleapis.com/envoy.extensions.filters.http.cors.v3.Cors
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      '@type': type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+                route_config:
+                  name: dashboard
+                  request_headers_to_add:
+                    - { header: { key: x-user-id, value: '00000000-0000-4000-8000-0000000000aa' }, append_action: OVERWRITE_IF_EXISTS_OR_ADD }
+                    - { header: { key: x-tenant-id, value: '00000000-0000-4000-8000-000000000001' }, append_action: OVERWRITE_IF_EXISTS_OR_ADD }
+                    - { header: { key: x-tenant-roles, value: tenant_admin }, append_action: OVERWRITE_IF_EXISTS_OR_ADD }
+                    - { header: { key: x-departments, value: '00000000-0000-4000-8000-0000000000d1:reviewer' }, append_action: OVERWRITE_IF_EXISTS_OR_ADD }
+                  virtual_hosts:
+                    - name: dashboard
+                      domains: ['*']
+                      typed_per_filter_config:
+                        envoy.filters.http.cors:
+                          '@type': type.googleapis.com/envoy.extensions.filters.http.cors.v3.CorsPolicy
+                          allow_origin_string_match:
+                            - { exact: 'http://localhost:5001' }
+                            - { exact: 'http://localhost:5002' }
+                          allow_methods: 'GET, POST, PATCH, PUT, DELETE, OPTIONS'
+                          allow_headers: 'authorization, content-type, idempotency-key, traceparent, tracestate, x-request-id'
+                          expose_headers: 'x-request-id, retry-after'
+                          max_age: '600'
+                      routes:
+                        - match: { path: '/healthz' }
+                          direct_response: { status: 200, body: { inline_string: "ok\n" } }
+                        - match: { prefix: '/api/v1/tasks' }
+                          route: { cluster: mock_api, timeout: 30s }
+                        - match: { prefix: '/api/v1/instances' }
+                          route: { cluster: mock_api, timeout: 30s }
+                        - match: { prefix: '/api/v1/workflows' }
+                          route: { cluster: mock_api, timeout: 30s }
+                        - match: { prefix: '/api/v1/users' }
+                          route: { cluster: mock_api, timeout: 30s }
+                        - match: { prefix: '/api/v1/departments' }
+                          route: { cluster: mock_api, timeout: 30s }
+                        - match: { prefix: '/__whoami' }
+                          route: { cluster: mock_api, timeout: 5s }
+                        - match: { prefix: '/' }
+                          direct_response: { status: 404, body: { inline_string: "not found\n" } }
+  clusters:
+    - name: mock_api
+      type: STRICT_DNS
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: mock_api
+        endpoints: [{ lb_endpoints: [{ endpoint: { address: { socket_address: { address: mock-api, port_value: 5018 } } } }] }]
