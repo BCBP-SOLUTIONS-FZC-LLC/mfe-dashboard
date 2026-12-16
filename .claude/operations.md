@@ -11,7 +11,10 @@
 | `npm run test:unit` / `test:integration` / `test:e2e` | One suite. Integration builds the remote into a temp dir (a few seconds) |
 | `npm run test:coverage` | With the v8 report |
 | `npm run test:ci` | Coverage + the 95% gate + domain >90%; what CI runs |
-| `npm run test:browser` | Build, then Playwright (Chromium) + axe WCAG 2.1 AA on the standalone page; CI job `Browser (Playwright, axe)` |
+| `npm run test:browser` | Build, then Playwright (Chromium, Firefox, WebKit) under the image's CSP + Trusted Types + axe WCAG 2.1 AA and best-practice on the standalone page; CI job `Browser (Playwright, axe)` |
+| `SMOKE_BASE_URL=http://127.0.0.1:18080 npm run test:smoke` | The smoke suite (`test/smoke`) against a running image; with an `https` URL and `ENVIRONMENT=<env>` it is the live deploy check |
+| `npm run typecheck`, `npm run metrics-check` | `tsc`; the metrics tests alone |
+| `docker compose up -d` | The local stack: Envoy gateway (5018, `dev/envoy/envoy.yaml`) in front of the mock Workflow and IAM API (`scripts/mock-workflow-api.mjs`), and the built remote on nginx (5002). The gateway overwrites the identity headers |
 | `npm run lint` | ESLint (platform rules, React hooks) |
 | `npm run arch-lint` | Architecture lint (dependency-cruiser, `.dependency-cruiser.cjs`): layer allow-list, framework-free domain and application, no cycles; CI step `Architecture lint` |
 | `npx tsc --noEmit -p .` | Type check `src/` (also the first step of `npm run build`) |
@@ -28,6 +31,7 @@ Port 5002 may already be taken on this machine by another process; preview on an
 |---|---|
 | `Validate / Test / test` | `npm ci`, `npm run test:coverage`, the 95% and domain >90% gate (`coverage-gate.mjs`), `npm run build` |
 | `Validate / Quality / quality` | `npm run lint`, `npm run arch-lint`, workflow hygiene (HTML entities, CRLF), digest-pinned `FROM`, `.dockerignore`, `npm audit --omit=dev --audit-level=high` |
+| `Validate / Dependencies / dependency-scan` | OWASP Dependency-Check on `package-lock.json` (production dependencies), CVSS ≥ 7 fails; suppressions only in `config/dependency-check-suppressions.xml` (reason, owner, expiry); needs the secret `NVD_API_KEY`. Gates the image push and the release; not yet a required check on `main` |
 | `Build image (cache)` | Hadolint, then a cached `linux/amd64` build |
 | `Trivy CVE scan` | CRITICAL / HIGH / UNKNOWN unfixed fail |
 | `Smoke tests` | Size ≤ 200 MB, `/healthz`, `/`, `remoteEntry.js` starts with `var __platform_mfe_dashboard`, no `.map` files, `/config/runtime.json` served as JSON, the platform SPA rule (routes → document; missing files, pass-through prefixes, dotfiles → 404) |

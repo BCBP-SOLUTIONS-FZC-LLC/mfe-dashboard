@@ -94,7 +94,7 @@ function historyText(t: T, a: AssignmentRecord, name: (id: string | null) => str
  */
 export function TaskDrawer({ taskId, onClose, onChanged }: { taskId: string; onClose: () => void; onChanged: () => void }) {
   const t = useT(APP_ID)
-  const ref = useRef<HTMLElement>(null)
+  const ref = useRef<HTMLDivElement>(null)
   useFocusTrap(true, ref)
   useDismiss(true, onClose, { panelRef: ref, trigger: `[data-task-trigger="${taskId}"]` })
   const { problems, currentUserId, useOpenTender } = useDependencies()
@@ -124,7 +124,7 @@ export function TaskDrawer({ taskId, onClose, onChanged }: { taskId: string; onC
   return (
     <>
       <div data-testid="task-backdrop" aria-hidden="true" className={drawerScrim} />
-      <aside
+      <div
         ref={ref}
         role="dialog"
         aria-modal="true"
@@ -263,7 +263,7 @@ export function TaskDrawer({ taskId, onClose, onChanged }: { taskId: string; onC
             </div>
           </div>
         ) : null}
-      </aside>
+      </div>
     </>
   )
 }

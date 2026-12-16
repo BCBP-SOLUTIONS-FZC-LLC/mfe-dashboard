@@ -98,7 +98,7 @@ export default function DashboardPage() {
   const openTaskId = params.get('task')
   const [filters, setFilters] = useState<DashboardFilters>(defaultFilters)
   const [filtersDrawerOpen, setFiltersDrawerOpen] = useState(false)
-  const filtersDrawerRef = useRef<HTMLElement>(null)
+  const filtersDrawerRef = useRef<HTMLDivElement>(null)
   useFocusTrap(filtersDrawerOpen, filtersDrawerRef)
   const t = useT(APP_ID)
   // "All Tenders In Flight" is for users who may read every tender (a UI hint; the API decides).
@@ -234,7 +234,7 @@ export default function DashboardPage() {
               {/* A press here is outside the drawer, which useDismiss closes. Not a button: the focus
                   trap keeps keyboard focus in the drawer, which has its own close button and Escape. */}
               <div data-testid="filters-backdrop" aria-hidden="true" className={drawerScrim} />
-              <aside
+              <div
                 ref={filtersDrawerRef}
                 className={`${drawerPanel} max-w-xs`}
                 role="dialog"
@@ -329,7 +329,7 @@ export default function DashboardPage() {
                     <IconChevronRight className="h-4 w-4" aria-hidden />
                   </button>
                 </div>
-              </aside>
+              </div>
             </>
           ) : null}
 
