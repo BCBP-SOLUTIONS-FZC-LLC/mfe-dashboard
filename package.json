@@ -22,7 +22,11 @@
     "test:browser": "npm run build && playwright test",
     "test:contract": "vitest run test/contract",
     "contracts:check": "node scripts/contracts.mjs check",
-    "contracts:pin": "node scripts/contracts.mjs pin"
+    "contracts:pin": "node scripts/contracts.mjs pin",
+    "typecheck": "tsc",
+    "test:smoke": "vitest run --config vitest.smoke.config.ts",
+    "metrics-check": "vitest run test/unit/metrics",
+    "mock-api": "node scripts/mock-workflow-api.mjs"
   },
   "devDependencies": {
     "@bcbp-solutions-fzc-llc/eslint-plugin": "1.0.0-alpha.10",

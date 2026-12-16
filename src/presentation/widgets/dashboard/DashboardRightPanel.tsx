@@ -15,8 +15,11 @@ type Props = {
 export function DashboardRightPanel({ summary, showTenderError }: Props) {
   const t = useT(APP_ID)
   const { sla, delegation, unreadNotifications: unreadCount } = summary
-  const pctOn = (sla.onTrack / sla.total) * 100
-  const pctWarn = (sla.warning / sla.total) * 100
+  // Shares of the donut, in percent (0 when there is nothing to count).
+  const share = (n: number) => (sla.total > 0 ? (n / sla.total) * 100 : 0)
+  const pctOn = share(sla.onTrack)
+  const pctWarn = share(sla.warning)
+  const pctBreached = share(sla.breached)
 
   return (
     <aside className="flex flex-col gap-4">
@@ -68,12 +71,21 @@ export function DashboardRightPanel({ summary, showTenderError }: Props) {
       <div className={`${card} p-4`}>
         <h3 className="text-sm font-semibold text-aura-text">{t('panel.sla.title')}</h3>
         <div className="mt-4 flex items-center gap-4">
-          <div
-            className="relative h-24 w-24 shrink-0 rounded-full"
-            style={{
-              background: `conic-gradient(#10b981 0 ${pctOn}%, #fbbf24 ${pctOn}% ${pctOn + pctWarn}%, #ef4444 ${pctOn + pctWarn}% 100%)`,
-            }}
-          >
+          {/* Drawn as SVG, not a CSS gradient in a style attribute: the image's CSP is style-src 'self', which
+              WebKit enforces for inline style attributes. Each ring segment is a circle of circumference 100. */}
+          <div className="relative h-24 w-24 shrink-0">
+            <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden="true" focusable="false">
+              <circle cx="18" cy="18" r="15.9155" fill="none" strokeWidth="4" className="stroke-aura-border" />
+              {[
+                { color: '#10b981', length: pctOn, start: 0 },
+                { color: '#fbbf24', length: pctWarn, start: pctOn },
+                { color: '#ef4444', length: pctBreached, start: pctOn + pctWarn },
+              ].map(({ color, length, start }) =>
+                length > 0 ? (
+                  <circle key={color} cx="18" cy="18" r="15.9155" fill="none" strokeWidth="4" stroke={color} strokeDasharray={`${length} ${100 - length}`} strokeDashoffset={-start} />
+                ) : null,
+              )}
+            </svg>
             <div className="absolute inset-2 flex flex-col items-center justify-center rounded-full bg-aura-surface text-center">
               <span className="text-lg font-bold text-aura-text">{formatNumber(sla.total)}</span>
               <span className="text-[0.6rem] text-aura-muted">{t('panel.sla.total')}</span>

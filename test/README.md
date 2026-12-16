@@ -7,9 +7,9 @@ Vitest 5, happy-dom and Testing Library, laid out like platform-reactcommon's `t
 | `unit/` | `npm run test:unit` | One area of `src/` at a time, grouped by folder (below). |
 | `integration/` | `npm run test:integration` | The built remote, loaded the way web-shell loads it. |
 | `e2e/` | `npm run test:e2e` | User flows through the whole `App`: filters, search, refresh, standalone redirect (no frame is drawn); `workflow-api.test.tsx` runs the real Workflow adapters and SDK client against a stateful fake Execution, Definition and IAM (queue join, drawer, Claim with a 202 and its event, a 409 race, a 403, Send back, no identity header). |
-| `contract/` | `npm run test:contract` | Each Workflow and IAM adapter through the real SDK client against vendored, SHA-256-pinned Swagger (`swagger/PIN.json`): path, query, body, answer shape, no identity header, problem reading. |
+| `contract/` | `npm run test:contract` | Each Workflow and IAM adapter through the real SDK client against vendored, SHA-256-pinned Swagger (`swagger/PIN.json`): path, query, body, answer shape, no identity header, problem reading; and `mock-api.contract.test.ts`, which runs the local mock API (`scripts/mock-workflow-api.mjs`) and checks every answer against the same Swagger. |
 
-The Docker image is smoke-tested in CI by `.github/scripts/smoke-tests.sh`: size, `/healthz`, `/`, `remoteEntry.js` and no source maps.
+The Docker image is smoke-tested in CI by `.github/scripts/smoke-tests.sh`: size, `/healthz`, `/`, `remoteEntry.js`, no source maps, then the `smoke/` suite (below).
 
 ## `unit/`
 
@@ -58,11 +58,17 @@ CI validation of the observability standard for `src/infrastructure/telemetry/me
 
 ## Browser (`browser/`, Playwright)
 
-`npm run test:browser` builds, then runs Chromium against `rsbuild preview` of the production build (`playwright.config.ts`). Each test serves the environment's `runtime.json` itself (`config/runtime.local.json` with `environment: test`), as a deployment mounts it. It covers:
-- **Journeys:** switch views; filter (Escape closes and returns focus), clear and search; reload a nested route (root-absolute assets, and an unknown path back to the dashboard).
-- **Accessibility:** axe-core (`browser/axe.ts`) checks WCAG 2.1 A/AA on the dashboard, the open filter drawer and the dark theme, and fails on any violation (ADR 0009).
+`npm run test:browser` builds, then runs **Chromium, Firefox and WebKit** against `test/browser/server.mjs`, which serves `dist/` the way the image does (modelled on mfe-operator's): the image's CSP from `nginx/document-headers.conf` plus Trusted Types, the SPA fallback (a missing asset is a 404), the dev runtime config (`config/runtime.local.json`), and a record of every `/api`, `/otel` and `/csp-report` request at `/__test/state` (`playwright.config.ts`).
 
-The standalone page runs anonymously, so User management is covered here by e2e and in web-shell's contract suite.
+- **Journeys:** switch views; filter (Escape closes and returns focus), clear and search; reload a nested route (root-absolute assets, and an unknown path back to the dashboard); load with no CSP violation, console error or failed request; serve `remoteEntry.js` (`var __platform_mfe_dashboard`) and `runtime.json`; no sideways scroll at 360px.
+- **Nothing is requested:** the standalone page has no identity and its data is fixtures, so every test ends by asserting there was no `/api` or `/otel` request and no CSP report.
+- **Accessibility:** axe-core (`browser/axe.ts`) checks WCAG 2.1 A/AA **and best-practice** on the dashboard, the open filter drawer and the open task drawer, and fails on any violation (ADR 0009). axe is an injected script, which Trusted Types refuse, so those cases load the page with `?nocsp`.
+- **WebKit and `<select>`:** WebKit reports `style-src-attr` whenever a `<select>` is created under a strict `style-src`, even in a plain page with no script of ours; the suite ignores exactly that report there. Inline `style` attributes of our own are kept out by `unit/dashboard/no-inline-style.test.tsx`.
+- Browsers: `npx playwright install chromium firefox webkit`.
+
+## Smoke (`smoke/`, not part of `npm test`)
+
+`npm run test:smoke` runs `smoke/deployment.test.ts` (modelled on web-shell's and mfe-operator's) against `SMOKE_BASE_URL`: the served document, the SPA rule, the remote container (`remoteEntry.js`, its integrity against the manifest entry the build wrote, CORS and caching per location), the runtime config validated by the SDK, and the security headers. **Image mode** (a localhost URL) is what CI's `Smoke tests` job runs through `.github/scripts/smoke-tests.sh`; **live mode** (any other URL, with `ENVIRONMENT` set) is the deploy check. See `smoke/README.md`.
 
 ## Fixtures and setup
 

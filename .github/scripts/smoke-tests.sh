@@ -83,6 +83,16 @@ if [[ "${nested_type}" != application/javascript* ]]; then
 fi
 echo "::endgroup::"
 
+echo "::group::Smoke suite (test/smoke, image mode)"
+# GET-only checks of the served remote (document, SPA rule, remoteEntry.js and its integrity, cache and
+# CORS per location, runtime config validated by the SDK, security headers). Needs the dev dependencies.
+if [ -d node_modules ]; then
+  SMOKE_BASE_URL="http://127.0.0.1:${PORT}" npm run -s test:smoke
+else
+  echo "node_modules not installed: skipping the smoke suite (run npm ci first)"
+fi
+echo "::endgroup::"
+
 echo "::group::SPA rule"
 # platform-reactcommon examples/cloudfront/spa-rewrite.js, as nginx/default.conf applies it: routes
 # (no static-asset extension in the last segment) get the document; missing files, the platform's

@@ -187,7 +187,7 @@ mfe-dashboard/
 ├── nginx/                           # default.conf, security-headers.conf, document-headers.conf
 ├── test/                            # unit/<area>, integration, e2e, browser (Playwright, axe), fixtures
 ├── docs/                            # lld/, adr/, architecture/ (assessment, mermaid/), observability/, pipeline/, runbook-*.md
-├── .github/                         # workflows (ci, validate-test, validate-quality, changelog-check, release), scripts/, dependabot
+├── .github/                         # workflows (ci, validate-test, validate-quality, validate-dependencies, changelog-check, release), scripts/, dependabot
 ├── .githooks/pre-commit             # installed with npm run hooks:install
 ├── .dependency-cruiser.cjs          # architecture lint
 ├── rsbuild.config.ts                # two environments: remote (dashboard) and standalone
@@ -306,7 +306,7 @@ Then set the peer to `^<v>` and run `npm test`, `npm run lint` and `npm run buil
 - **Node 26** (`.nvmrc`). `engines` allows `>=22`, the minimum the platform packages need.
 - **The GitHub CLI**, signed in, with `read:packages`. The platform packages come from GitHub Packages.
 - **Docker**, only for the image and the smoke script.
-- **Chromium for Playwright**, only for the browser suite: `npx playwright install chromium`.
+- **Browsers for Playwright**, only for the browser suite: `npx playwright install chromium firefox webkit`.
 
 ### Setup
 
@@ -336,7 +336,10 @@ You land on `/dashboard`. Logout navigates to `http://localhost:5001/`, the `aut
 | `npm run test:ci` | Coverage, the 95% gate and the domain >90% gate (what CI runs) |
 | `npm run test:contract` | The Workflow and IAM adapters against the pinned Swagger copies (`test/contract`) |
 | `npm run contracts:check` | Compare `../docs/workflow-swagger` and `../docs/IAM_swagger` with the pin (`contracts:pin` after reading the diff) |
-| `npm run test:browser` | Build, then Playwright journeys and axe WCAG 2.1 AA (`test/browser`) |
+| `npm run test:browser` | Build, then Playwright journeys in Chromium, Firefox and WebKit under the image's CSP and Trusted Types, and axe WCAG 2.1 AA (`test/browser`) |
+| `npm run test:smoke` | GET-only checks of a served image or deployment (`SMOKE_BASE_URL`; `test/smoke/README.md`) |
+| `npm run typecheck`, `npm run metrics-check` | `tsc`; the metrics tests alone |
+| `docker compose up -d` / `npm run mock-api` | The local stack with an Envoy gateway and the mock Workflow and IAM API (below); the mock alone on 5018 |
 | `npx tsc --noEmit -p .` | Type check only |
 | `npm run hooks:install` | Copy `.githooks/pre-commit` into `.git/hooks` |
 
@@ -366,6 +369,25 @@ npx playwright test -g "dark theme"
 
 ---
 
+### Local stack (Docker, with an Envoy gateway)
+
+`docker-compose.yml` runs what the Workflow screens need behind a gateway, from public images and with no GitHub Packages token (modelled on mfe-operator's):
+
+| Service | Image | Port | Why |
+|---|---|---|---|
+| `gateway` | `envoyproxy/envoy:v1.34.1` | 5018 (`MOCK_API_PORT`) | The local API gateway (`dev/envoy/envoy.yaml`): routes `/api/v1/{tasks,instances,workflows,users,departments}` to `mock-api`, answers `/healthz`, CORS for web-shell (`http://localhost:5001`) and the standalone page (`http://localhost:5002`), and 404 for anything else (never the SPA). Like the platform gateway it **sets the identity headers itself and overwrites any the client sends** (`x-user-id`, `x-tenant-id`, `x-tenant-roles`, `x-departments`: a fixed development user, the token is not validated) |
+| `mock-api` | `node:26-alpine` | internal | A stateful mock of the Execution and Definition services and the IAM reads (`scripts/mock-workflow-api.mjs`, `npm run mock-api`), with bodies valid for the pinned Swagger (`test/contract/mock-api.contract.test.ts`). Eight special tasks (an overdue one, one without a due time, a contested claim `409 TASK_ALREADY_CLAIMED`, a forbidden one `403`, a flaky one `503` once) and, by default, 32 generated ones: all five department and six step kinds, due times from overdue to none, `all` tasks, some assigned to someone else only, some no longer open (COMPLETED, DEFERRED, SUPERSEDED, readable by ID only), every history kind (plan default, admin reassignment, delegation, returned after delegation, automation), ten people, five departments, and paused or needs-attention instances. `MOCK_TASKS=250 docker compose up -d` serves more than the dashboard's 100-row budget, which shows the "n+" counts and the cursor paging. `GET /__whoami` echoes the identity headers it received |
+| `dashboard-remote` | `nginxinc/nginx-unprivileged:1.31-alpine` | 5002 (`DASHBOARD_PORT`) | The built remote (`dist/`) behind the image's nginx config |
+
+```bash
+npm run build
+docker compose up -d
+curl http://localhost:5018/api/v1/tasks?status=READY       # through the gateway
+curl -H 'x-user-id: someone-else' http://localhost:5018/__whoami   # the gateway's user wins
+```
+
+`npm run dev` also uses 5002: stop one before starting the other. The dashboard still runs on its fixtures until the Workflow repositories are switched to the API (LLD §15 items 23, 28); this stack is what that switch will run against.
+
 ## Troubleshooting
 
 | Symptom | Likely cause | Fix |
@@ -378,7 +400,7 @@ npx playwright test -g "dark theme"
 | A reload of `/dashboard/user-management` shows a blank page | Relative asset URLs in the standalone HTML | Keep the standalone environment's `assetPrefix: '/'` |
 | "All Tenders In Flight" and User management are missing standalone | Expected: no shell, no permissions (`denyAll`) | Run inside web-shell |
 | The theme resets on reload standalone | Expected: SDK storage writes nothing while anonymous | — |
-| `npm run test:browser` fails to launch | Chromium not installed | `npx playwright install chromium` |
+| `npm run test:browser` fails to launch | A browser is not installed | `npx playwright install chromium firefox webkit` |
 | `npm run arch-lint` reports `not-in-allowed` | An import against the layer table | Move the code to the right layer, or inject it through `app/providers/dependencies.ts` |
 | A docs-only pull request shows no checks and cannot merge | `ci.yml` ignores Markdown-only changes, so `main`'s required checks never report | A maintainer merges it with an override ([LLD §15](docs/lld/mfe-dashboard-lld.md#15-open-items) item 18) |
 
@@ -391,8 +413,8 @@ npx playwright test -g "dark theme"
 | Unit | `test/unit/<area>/` | Domain rules and use cases with no React; hooks and pages against a fresh SDK test platform; layer, SDK, i18n, metrics and diagram rules |
 | Integration | `test/integration/remote-entry.test.tsx` | The built remote loads like web-shell loads it (`init(shareScope)`, `get('./App')`), with the shell's singletons and no SDK copy; no environment value compiled in |
 | E2E | `test/e2e/app-flows.test.tsx` | Whole-app flows in happy-dom: filters, search, logout, user search, standalone redirect |
-| Browser | `test/browser/` | Playwright journeys on the production build and axe-core WCAG 2.1 AA (light, dark, open drawer) |
-| Smoke | `.github/scripts/smoke-tests.sh` (CI) | The image: size, `/healthz`, container global, no source maps, nested routes, SPA rule, runtime config, manifest integrity, headers |
+| Browser | `test/browser/` | Playwright journeys on the production build in three engines under the image's CSP and Trusted Types, and axe-core WCAG 2.1 AA and best-practice (dashboard, open drawers) |
+| Smoke | `.github/scripts/smoke-tests.sh` (CI) and `test/smoke` | The image: size, `/healthz`, container global, no source maps, nested routes, SPA rule, runtime config, manifest integrity, headers; the suite also validates `runtime.json` with the SDK and is the live deploy check |
 
 Tests use `startPlatform()` / `platform.Wrapper` (`test/fixtures/platform.ts`), and inject repositories with `withDependencies()` / `testDependencies()` (`test/fixtures/dependencies.tsx`). They never mock SDK or `src` modules. Folder by folder: [test/README.md](test/README.md).
 
@@ -506,10 +528,10 @@ The GitHub Release carries the tarball, `remote-manifest-entry.json`, `checksums
 
 ## CI
 
-Five workflow files (map: [docs/pipeline/README.md](docs/pipeline/README.md)):
+Six workflow files (map: [docs/pipeline/README.md](docs/pipeline/README.md)):
 
 - **`ci.yml`**, the orchestrator, runs on pushes and pull requests to `main`, and on `workflow_dispatch`. Markdown-only changes skip it. Its jobs:
-  - `Validate / Test` and `Validate / Quality`;
+  - `Validate / Test`, `Validate / Quality` and `Validate / Dependencies` (OWASP Dependency-Check);
   - `Browser (Playwright, axe)`;
   - `Build image (cache)` (Hadolint, then a cached Buildx build), followed by `Trivy CVE scan` and `Smoke tests`;
   - `PR summary`, on pull requests;
@@ -520,6 +542,7 @@ Five workflow files (map: [docs/pipeline/README.md](docs/pipeline/README.md)):
   - HTML-entity and CRLF checks on workflow files;
   - a check that the Dockerfile base images are digest-pinned, and that `.dockerignore` exists;
   - `npm audit --omit=dev --audit-level=high`.
+- **`validate-dependencies.yml`** (reusable): OWASP Dependency-Check on `package-lock.json`, production dependencies only (the dev dependencies are not in the bundle or the image). It runs the pinned CLI (version and SHA-256 in `.github/scripts/dependency-check.sh`) and **fails the job on CVSS 7.0 or higher**. A finding is suppressed only in `config/dependency-check-suppressions.xml`, one CVE per entry, with a reason, an owner and an expiry. It needs the repository secret **`NVD_API_KEY`** (without it the scan fails by design: the NVD download takes hours); it keeps the NVD data cached between runs and uploads the report (`dependency-check-report-<sha>`, 30 days). `npm audit` (in `validate-quality.yml`) and Trivy stay gates too.
 - **`changelog-check.yml`** fails a pull request that touches `src/`, `package.json`, `package-lock.json`, the `Dockerfile`, `nginx/` or `rsbuild.config.ts` without a `CHANGELOG.md` line.
 - **`release.yml`** is the tag pipeline described above.
 

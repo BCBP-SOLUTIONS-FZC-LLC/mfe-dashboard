@@ -1,7 +1,8 @@
-// Critical journeys and WCAG 2.1 AA checks in a real browser (the constitution's Playwright e2e and
-// accessibility standards; test/browser/README.md). The production build of the standalone page,
-// served by `rsbuild preview` with the dev runtime config (config/runtime.local.json).
-// `npm run test:browser` builds first.
+// The production build of the standalone page in Chromium, Firefox and WebKit under the image's CSP plus
+// Trusted Types, with critical journeys and WCAG 2.1 AA checks (the constitution's Playwright e2e and
+// accessibility standards). test/browser/server.mjs serves dist/ the way nginx does, with the dev runtime
+// config (config/runtime.local.json). `npm run test:browser` builds first.
+// Browsers: npx playwright install chromium firefox webkit
 import { defineConfig, devices } from '@playwright/test'
 
 const CI = !!process.env.CI
@@ -16,15 +17,21 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   reporter: CI ? [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://127.0.0.1:${PORT}`,
     actionTimeout: 10_000,
     navigationTimeout: 15_000,
     trace: CI ? 'on-first-retry' : 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  workers: 1,
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ],
   webServer: {
-    command: `npx rsbuild preview --port ${PORT}`,
-    url: `http://localhost:${PORT}/config/runtime.json`,
+    command: `node test/browser/server.mjs`,
+    env: { PORT: String(PORT) },
+    url: `http://127.0.0.1:${PORT}/config/runtime.json`,
     reuseExistingServer: !CI,
     timeout: 60_000,
   },
