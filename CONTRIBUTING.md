@@ -340,7 +340,7 @@ Docs: ARCHITECTURE.md in the structure of iam-org-membership's
 
 **On a pull request**, `ci.yml` runs:
 1. `Validate / Test`: `npm run test:ci` and the coverage gates, then the type check and build;
-2. `Validate / Quality`: lint, arch-lint, workflow hygiene, digest-pinned base images, `npm audit` on production dependencies;
+2. `Validate / Quality`: lint, arch-lint, workflow hygiene, digest-pinned base images, `npm audit` on production dependencies; `Validate / Dependencies`: OWASP Dependency-Check, CVSS ≥ 7 fails (suppress only in `config/dependency-check-suppressions.xml`, with reason, owner and expiry);
 3. `Browser (Playwright, axe)`;
 4. `Build image (cache)`, with Hadolint;
 5. `Trivy CVE scan` and `Smoke tests`, in parallel;

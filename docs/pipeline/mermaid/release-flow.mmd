@@ -1,12 +1,14 @@
 flowchart LR
     test["validate-test"]
     quality["validate-quality"]
+    deps["validate-dependencies"]
     build["build\ntag matches HEAD\nchangelog section\ndist tarball"]
     docker["docker\npush by digest, Trivy, SBOM,\nprovenance, Cosign,\nthen semver tags"]
     publish["publish\nGitHub Release"]
 
     test --> build
     quality --> build
+    deps --> build
     build --> docker
     build --> publish
     docker --> publish
