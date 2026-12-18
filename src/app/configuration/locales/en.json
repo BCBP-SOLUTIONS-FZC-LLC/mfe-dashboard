@@ -90,6 +90,10 @@
   "ticket.slaState": "SLA State",
   "ticket.restricted": "Restricted",
   "ticket.delegatedFrom": "From {name}",
+  "ticket.evidence.SUPPORTED": "Supported",
+  "ticket.evidence.PARTIAL": "Partly supported",
+  "ticket.evidence.INSUFFICIENT": "Insufficient evidence",
+  "ticket.evidence.NOT_COMPUTED": "Not graded",
 
   "sla.on_track": "On Track",
   "sla.warning": "Warning",

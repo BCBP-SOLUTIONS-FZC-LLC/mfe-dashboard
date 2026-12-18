@@ -8,9 +8,9 @@ One build makes two environments:
 - **remote:** `remoteEntry.js` and its chunks. It takes the platform SDK from the shell.
 - **standalone:** `index.html` and `assets/`, with the SDK bundled.
 
-The platform SDK (`@bcbp-solutions-fzc-llc/frontend-sdk` `1.0.0-alpha.6`, from platform-reactcommon) provides everything it covers: user, sign-out, permissions, data loading, text, dates, storage, logging and metrics. This repository does not reimplement any of it.
+The platform SDK (`@bcbp-solutions-fzc-llc/frontend-sdk` `1.0.0-alpha.12` on `main`, from platform-reactcommon) provides everything it covers: user, sign-out, permissions, data loading, text, dates, storage, logging and metrics. This repository does not reimplement any of it.
 
-**Status (2026-11-06):** `v0.4.0` is released, on the alpha.6 platform packages (needs web-shell #44 or later); it is not deployed yet. The data comes from in-repo fixtures behind repository contracts; there are no backend calls yet ([LLD §15](docs/lld/mfe-dashboard-lld.md#15-open-items)).
+**Status (2026-12-18):** `v0.4.0` is the last release, on the alpha.6 platform packages (needs web-shell #44 or later); it is not deployed yet. `main` is on alpha.12, with the Workflow task views, the evidence tier on task rows and all dependencies at latest (see `[Unreleased]` in the CHANGELOG). The data comes from in-repo fixtures behind repository contracts; there are no backend calls yet ([LLD §15](docs/lld/mfe-dashboard-lld.md#15-open-items)).
 
 **Owns:**
 - the dashboard: views, KPIs, filters, load states, the right panel;
@@ -43,7 +43,7 @@ The contract, flows and open items are in detail in the [LLD](docs/lld/mfe-dashb
 graph TD
     subgraph host["Host  —  web-shell (container app1) or the standalone page"]
         shell["web-shell\nmanifest entry (SRI) → loadRemote: init(shareScope), get('./App')\nRemoteBoundary at /t/:slug/dashboard/*\nPlatformProvider: session, permissions, i18n, telemetry export (OTLP)"]
-        sdk["platform SDK 1.0.0-alpha.6 (shell singleton, import: false)\nshared subpaths: auth · config · i18n · logging · metrics · problem · react · storage\n+ react, react/jsx-runtime ^19.0.0"]
+        sdk["platform SDK 1.0.0-alpha.12 (shell singleton, import: false)\nshared subpaths: auth · config · i18n · logging · metrics · problem · react · storage\n+ react, react/jsx-runtime ^19.0.0"]
     end
 
     subgraph app["Composition root  —  src/app/"]
@@ -68,7 +68,7 @@ graph TD
 
     subgraph domain["Domain  —  src/domain/ (pure TypeScript, no packages)"]
         entities["entities/ · value-objects/\nTicketItem · DashboardFilters · SlaOverview · FilterOptions\nMember · DashboardInfo · CalendarDay"]
-        rules["rules/\nviews: ticketsInView, countByView, hasPartialFailure\nfilters: applyFilters, matchesDeadline, titleHasKeyword, searchTickets\nsla: slaOverview · members: searchMembers"]
+        rules["rules/\nviews: ticketsInView, countByView, hasPartialFailure\nfilters: applyFilters, matchesDeadline, titleHasKeyword, searchTickets\nsla: slaOverview · members: searchMembers\nevidence: normalizeEvidenceTier"]
         repos["repositories/\nTicketRepository · DashboardInfoRepository · MemberRepository\n(async, cancellable contracts)"]
     end
 
@@ -324,7 +324,7 @@ sequenceDiagram
 
 **What has to hold for this to work:**
 - **`remoteEntry.js` must define its container global synchronously.** Rsbuild splits only async chunks (`splitChunks: { chunks: 'async' }`), and the dev server has no HMR or live-reload client. A split entry, or an injected dev client, starts the container asynchronously; `window.__platform_mfe_dashboard` is then a Promise, and `loadRemote` refuses it.
-- **Shared modules:** the remote takes `react`, `react/jsx-runtime` (`^19.0.0`) and eight SDK subpaths (`auth`, `config`, `i18n`, `logging`, `metrics`, `problem`, `react`, `storage`; `^1.0.0-alpha.6`, `import: false`) from the shell as strict singletons. There is no fallback copy of the SDK: without the shell's, `get('./App')` fails and the shell's `RemoteBoundary` shows the error.
+- **Shared modules:** the remote takes `react`, `react/jsx-runtime` (`^19.0.0`) and eight SDK subpaths (`auth`, `config`, `i18n`, `logging`, `metrics`, `problem`, `react`, `storage`; `^1.0.0-alpha.12`, `import: false`) from the shell as strict singletons. There is no fallback copy of the SDK: without the shell's, `get('./App')` fails and the shell's `RemoteBoundary` shows the error.
 - **`react-router-dom` is not shared.** Inside web-shell the remote runs its own `BrowserRouter` at the workspace basename.
 - **Proof:** `test/integration/remote-entry.test.tsx` builds the remote and loads it through `init(shareScope)` / `get('./App')`, as web-shell does.
 
@@ -442,7 +442,7 @@ classDiagram
         dueDate: YYYY-MM-DD
         slaState: on_track | warning | breached
         status: open | review | approval
-        restricted?, evidenceGrade?, delegatedFrom?
+        restricted?, evidenceTier?, delegatedFrom?
         unreadComments: number
         tenderDetailsUnavailable?
     }

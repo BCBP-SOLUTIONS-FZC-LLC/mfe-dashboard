@@ -1,4 +1,4 @@
-/* Aura Cybernetic — light & dark tokens (Primary #D92672, Secondary #8A3FFC, Tertiary #00F0FF) */
+/* Standalone page only (imported by bootstrap/main.tsx; inside web-shell its master CSS defines these). Aura Cybernetic — light & dark tokens (Primary #D92672, Secondary #8A3FFC, Tertiary #00F0FF) */
 
 :root,
 html[data-theme='light'] {
@@ -30,6 +30,8 @@ html[data-theme='light'] {
   --aura-secondary-ink: #7329e0;
   --aura-primary-on-soft: #b81d5f;
   --aura-secondary-on-soft: #7329e0;
+  /* The Filters button colour; web-shell's #8b5cf6 is 4.2:1 on white, so the standalone page uses the AA violet. */
+  --shell-filter-color: #7329e0;
 }
 
 html[data-theme='dark'] {

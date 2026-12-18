@@ -1,7 +1,7 @@
 graph TD
     subgraph host["Host  —  web-shell (container app1) or the standalone page"]
         shell["web-shell\nmanifest entry (SRI) → loadRemote: init(shareScope), get('./App')\nRemoteBoundary at /t/:slug/dashboard/*\nPlatformProvider: session, permissions, i18n, telemetry export (OTLP)"]
-        sdk["platform SDK 1.0.0-alpha.6 (shell singleton, import: false)\nshared subpaths: auth · config · i18n · logging · metrics · problem · react · storage\n+ react, react/jsx-runtime ^19.0.0"]
+        sdk["platform SDK 1.0.0-alpha.12 (shell singleton, import: false)\nshared subpaths: auth · config · i18n · logging · metrics · problem · react · storage\n+ react, react/jsx-runtime ^19.0.0"]
     end
 
     subgraph app["Composition root  —  src/app/"]
@@ -26,7 +26,7 @@ graph TD
 
     subgraph domain["Domain  —  src/domain/ (pure TypeScript, no packages)"]
         entities["entities/ · value-objects/\nTicketItem · DashboardFilters · SlaOverview · FilterOptions\nMember · DashboardInfo · CalendarDay"]
-        rules["rules/\nviews: ticketsInView, countByView, hasPartialFailure\nfilters: applyFilters, matchesDeadline, titleHasKeyword, searchTickets\nsla: slaOverview · members: searchMembers"]
+        rules["rules/\nviews: ticketsInView, countByView, hasPartialFailure\nfilters: applyFilters, matchesDeadline, titleHasKeyword, searchTickets\nsla: slaOverview · members: searchMembers\nevidence: normalizeEvidenceTier"]
         repos["repositories/\nTicketRepository · DashboardInfoRepository · MemberRepository\n(async, cancellable contracts)"]
     end
 

@@ -215,7 +215,7 @@ Both match `release.yml`'s `v[0-9]*.[0-9]*.[0-9]*-*` trigger, and produce a sign
 
 | mfe-dashboard | Container / manifest key | Platform packages | Needs web-shell | Shared React |
 |---|---|---|---|---|
-| *next* (`main`) | `dashboard` | `1.0.0-alpha.6` | #44 or later (alpha.6) | `^19.0.0` |
+| *next* (`main`) | `dashboard` | `1.0.0-alpha.12` | web-shell on alpha.12 | `^19.0.0` |
 | `v0.4.0` | `dashboard` | `1.0.0-alpha.6` | #44 or later (alpha.6) | `^19.0.0` |
 | `v0.3.0` | `dashboard` | `1.0.0-alpha.5` | #35 or later (alpha.5) | `^19.0.0` |
 | `v0.2.0` | `app2` | `1.0.0-alpha.5` | on alpha.5, before #35 | `^19.0.0` |

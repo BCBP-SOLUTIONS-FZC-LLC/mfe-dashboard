@@ -340,7 +340,7 @@ export function IconChat({ className = 'h-4 w-4' }: IconProps) {
   )
 }
 
-export function IconEvidenceGrade({ className = 'h-3 w-3' }: IconProps) {
+export function IconEvidence({ className = 'h-3 w-3' }: IconProps) {
   return (
     <svg className={className} fill="currentColor" viewBox="0 0 20 20" aria-hidden>
       <path d="M10 2l2.39 4.84L18 8.18l-3.5 3.41.83 4.84L10 14.77l-5.33 2.66.83-4.84L2 8.18l5.61-1.34L10 2z" />

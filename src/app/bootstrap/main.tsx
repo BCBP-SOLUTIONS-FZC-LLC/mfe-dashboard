@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 // shell's document provides them and the remote ships none.
 import '@fontsource-variable/inter'
 import { MFEErrorBoundary } from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
+import '../styles/standalone-tokens.css'
 import App from '../App'
 import { APP_ID } from '../../shared/constants/app'
 import { startStandalone } from '../../infrastructure/configuration/standalone'

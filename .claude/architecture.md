@@ -14,7 +14,7 @@ mfe-dashboard/
 │   │                              useLoadable: failed + retry + SDK warn),
 │   │                              theme/ (show a theme, CSS), dependencies.tsx (injected contracts)
 │   ├── application/               use-cases/ (*UseCase classes with execute(); TaskTicketSource and TaskJoiner = the Workflow join; GetTaskDetail, Claim, Defer), ports/ (telemetry, cache, problems)
-│   ├── domain/                    entities/ (ticket, task), value-objects/ (CalendarDay), rules/ (tasks.ts: join, SLA, events), repositories/ (index.ts, workflow.ts: contracts)
+│   ├── domain/                    entities/ (ticket, task), value-objects/ (CalendarDay), rules/ (tasks.ts: join, SLA, events; evidence.ts: normalizeEvidenceTier; views, filters, sla, members), repositories/ (index.ts, workflow.ts: contracts)
 │   ├── infrastructure/            fixtures/ (Fixture*Repository, workflow.ts), api/ (Workflow and IAM adapters on the SDK ApiClient,
 │   │                              mappers, problem adapter), live/ (polling TaskEventSource), federation/ (admin, tender routes),
 │   │                              configuration/standalone (runtime.json), storage/, telemetry/metrics, auth/signIn
@@ -82,7 +82,7 @@ One `rsbuild build`, two environments into `dist/`:
 | `remote` | `remoteEntry.js` (`var __platform_mfe_dashboard`), chunks beside it, CSS in `assets/async/` | shell's (`import: false`) |
 | `standalone` | `index.html`, `assets/` | bundled; anonymous defaults with no shell |
 
-The remote consumes `react`, `react/jsx-runtime` (`^19.0.0`) and the SDK's `auth`, `config`, `i18n`, `logging`, `metrics`, `problem`, `react`, `storage` (`^1.0.0-alpha.6`, the preset's SDK version); `core` only in the standalone build. `react-router-dom` is not shared.
+The remote consumes `react`, `react/jsx-runtime` (`^19.0.0`) and the SDK's `auth`, `config`, `i18n`, `logging`, `metrics`, `problem`, `react`, `storage` (`^1.0.0-alpha.12`, the preset's SDK version); `core` only in the standalone build. `react-router-dom` is not shared.
 
 ## Access
 
