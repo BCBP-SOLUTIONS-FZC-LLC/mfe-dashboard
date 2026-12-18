@@ -16,6 +16,10 @@ All notable changes to this remote are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Fixed (2026-12-18 — Standalone page colour tokens, #57)
+
+- **The standalone page defines its own Aura tokens again** (`src/app/styles/standalone-tokens.css`, imported by `bootstrap/main.tsx` only). Dropping `aura.css` left the standalone page with no `--aura-*` variables (the master CSS lives in web-shell), so surfaces were transparent and axe's `color-contrast` failed on the dashboard and both drawers. Inside web-shell its master CSS still applies and the remote ships no tokens. The file sets `--shell-filter-color` to the AA violet `#7329e0` (web-shell's `#8b5cf6` is 4.2:1 on white).
+
 ### Changed (2026-12-18 — Dependencies and platform packages to latest)
 
 - **Platform packages `1.0.0-alpha.10` → `1.0.0-alpha.12`** (`frontend-sdk`, `webpack-preset`, `eslint-plugin`, and the SDK peer range), the same version as web-shell. **All other dependencies to latest**, including `@testing-library/jest-dom` 8, TypeScript native 7.1, Playwright 1.66, `dependency-cruiser` 18.9 and `@rsbuild/core` 2.3.10. Lint, arch-lint, build, `test:ci` (98.9% statements) and `test:browser` (axe) pass.
