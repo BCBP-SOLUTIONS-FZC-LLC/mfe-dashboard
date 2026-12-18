@@ -17,6 +17,9 @@ export const pageTitle = 'text-xl font-semibold text-aura-text'
 export const pageSubtitle = 'mt-1 text-sm text-aura-muted'
 export const btnPrimary =
   'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-aura-secondary px-4 py-2 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none'
+/** The Filters button: the outline button with the filter colour on its text and border. */
+export const btnFilter =
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-[var(--shell-filter-color,#8b5cf6)] bg-aura-surface px-3 py-1.5 text-sm font-medium text-[var(--shell-filter-color,#8b5cf6)] transition-colors hover:bg-aura-hover disabled:cursor-not-allowed disabled:opacity-50'
 export const btnOutline =
   'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-aura-border bg-aura-surface px-3 py-1.5 text-sm font-medium text-aura-text transition-colors hover:bg-aura-hover disabled:cursor-not-allowed disabled:opacity-50'
 // A side drawer, as mfe-admin's Drawer: a scrim over the page and a panel on the end edge.
