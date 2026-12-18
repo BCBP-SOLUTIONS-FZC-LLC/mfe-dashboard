@@ -29,7 +29,7 @@ import { useDependencies } from '../dependencies'
 import { useDashboardSummary } from '../features/summary/useDashboardSummary'
 import type { DashboardFilters, DashboardView } from '../../domain/entities/ticket'
 import { dashSurfaceClass } from '../theme/themeMode'
-import { btnOutline, btnPrimary, card, drawerPanel, drawerScrim, input, pageSubtitle, pageTitle } from '../theme/styles'
+import { btnFilter, btnOutline, btnPrimary, card, drawerPanel, drawerScrim, input, pageSubtitle, pageTitle } from '../theme/styles'
 
 // Labels and subtitles: `views.<id>.label` and `views.<id>.subtitle` in the dashboard catalog.
 const VIEWS: { id: DashboardView; adminOnly?: boolean }[] = [
@@ -177,7 +177,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => setView(v.id)}
                 aria-pressed={view === v.id}
-                className={`cursor-pointer rounded-[18px] border p-4 text-start shadow-sm transition-all hover:shadow-md ${
+                className={`cursor-pointer rounded-[18px] border p-4 text-start shadow-dash transition-all hover:shadow-md ${
                   KPI_CARD_STYLE[v.id].surface
                 } ${view === v.id ? KPI_CARD_STYLE[v.id].active : ''}`}
               >
@@ -216,10 +216,10 @@ export default function DashboardPage() {
               type="button"
               onClick={() => setFiltersDrawerOpen(true)}
               data-filters-trigger
-              className={btnOutline}
+              className={btnFilter}
               aria-expanded={filtersDrawerOpen}
             >
-              <IconFilter className="h-4 w-4 text-aura-secondary" />
+              <IconFilter className="h-4 w-4 text-current" />
               {t('filters.button')}
               {activeFilterCount > 0 ? (
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-aura-secondary px-1 text-[0.65rem] font-bold text-white dark:border dark:border-aura-secondary/60 dark:bg-transparent dark:text-aura-secondary">
