@@ -1,3 +1,6 @@
+/** The platform's evidence tier; the roll-up for a Section is the lowest tier of its versions. */
+export type EvidenceTier = 'SUPPORTED' | 'PARTIAL' | 'INSUFFICIENT' | 'NOT_COMPUTED'
+
 export type DashboardView =
   | 'my-tickets'
   | 'awaiting-review'
@@ -20,7 +23,8 @@ export type TicketItem = {
   dueDate: string
   slaState: SlaState
   restricted?: boolean
-  evidenceGrade?: string
+  /** R&G's closed evidence tier for the Section's AI draft; absent = no AI draft. */
+  evidenceTier?: EvidenceTier
   delegatedFrom?: string
   unreadComments: number
   tenderDetailsUnavailable?: boolean

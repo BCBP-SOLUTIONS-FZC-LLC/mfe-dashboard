@@ -16,6 +16,16 @@ All notable changes to this remote are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed (2026-12-18 — Dependencies and platform packages to latest)
+
+- **Platform packages `1.0.0-alpha.10` → `1.0.0-alpha.12`** (`frontend-sdk`, `webpack-preset`, `eslint-plugin`, and the SDK peer range), the same version as web-shell. **All other dependencies to latest**, including `@testing-library/jest-dom` 8, TypeScript native 7.1, Playwright 1.66, `dependency-cruiser` 18.9 and `@rsbuild/core` 2.3.10. Lint, arch-lint, build, `test:ci` (98.9% statements) and `test:browser` (axe) pass.
+
+### Changed (2026-12-18 — Evidence tier on task rows)
+
+- **`evidenceGrade` (free text) replaced by `evidenceTier`:** the closed `SUPPORTED` / `PARTIAL` / `INSUFFICIENT` / `NOT_COMPUTED` set. `TicketRow` shows it first among the chips, with a text label and green / amber / red / grey-outline tone; an unknown value reads "Not graded". Fixtures use the four values; LLD §7 says why `llm.*` frames are ignored (`src/domain/entities/ticket.ts`, `TicketRow.tsx`, `en.json`, `presentational.test.tsx`). **`normalizeEvidenceTier`** (`src/domain/rules/evidence.ts`) is the one place a value from outside is mapped: absent or null → no badge, anything outside the four → `NOT_COMPUTED`. New tests: `test/unit/domain/evidence.test.ts`, `test/unit/dashboard/evidence-tier.test.tsx`. `IconEvidenceGrade` renamed `IconEvidence`.
+- **Docs aligned:** LLD (revision 1.32, item 22 done on `main`), README, ARCHITECTURE and its diagram, VERSIONING's `main` row, `.claude/` and `test/README.md`.
+- **Audit:** `npm audit fix` clears the dev-tool advisories (`vite`, `cross-spawn`, `ws`, `terser`, `minimatch`); the `minimatch` override is `^11.0.18`. Runtime dependencies had none.
+
 ### Changed (2026-12-05 — Dependency bumps and a fixture fix, #44, #48, #50, #51)
 
 - **Actions and base image bumped in one branch:** `docker/login-action` 4.7.0 → 4.8.0, `github/codeql-action` 4.39.1 → 4.39.5, `sigstore/cosign-installer` 4.1.2 → 4.1.4 (`.github/workflows/ci.yml`, `release.yml`) and the `node` base image digest (`Dockerfile`).

@@ -35,9 +35,9 @@ The same code also runs as a standalone page.
 |---|---|
 | Release | [`v0.4.0`](https://github.com/BCBP-SOLUTIONS-FZC-LLC/mfe-dashboard/releases/tag/v0.4.0) (2026-11-06): signed image with SBOM and provenance; platform packages alpha.6; needs web-shell #44 or later. Previous: `v0.3.0` (alpha.5, web-shell #35). See [CHANGELOG.md](CHANGELOG.md) |
 | Deploy | Not deployed yet. Ships with web-shell's first release ([LLD §15](docs/lld/mfe-dashboard-lld.md#15-open-items) item 12). At deploy, dev manifests switch the key `app2` → `dashboard` (item 15) and each environment's standalone `runtime.json` sets `auth.signInUrl` (item 14) |
-| Platform packages | `@bcbp-solutions-fzc-llc/frontend-sdk`, `webpack-preset`, `eslint-plugin` all `1.0.0-alpha.6` |
+| Platform packages | `@bcbp-solutions-fzc-llc/frontend-sdk`, `webpack-preset`, `eslint-plugin` all `1.0.0-alpha.12` on `main` (the release `v0.4.0` is on alpha.6) |
 | Data | In-repo fixtures behind repository contracts (`src/infrastructure/fixtures/`); no backend calls yet |
-| Tests | 30 Vitest files, 168 tests (unit, integration, e2e): 99.07% statements, 97.64% branches, 100% functions, 99.37% lines. Plus 7 Playwright journeys and WCAG 2.1 AA checks |
+| Tests | 49 Vitest files, 408 tests (unit, integration, e2e): 98.94% statements, 96.54% branches, 99.53% functions, 99.25% lines. Plus 27 Playwright runs (journeys and WCAG 2.1 AA checks across three engines). `npm audit`: 0 vulnerabilities |
 | Open items | [LLD §15](docs/lld/mfe-dashboard-lld.md#15-open-items) |
 
 ---
@@ -69,7 +69,7 @@ So the shell needs to pass nothing. Props, when passed, override the SDK:
 | `userLabel?` | Display name or email; the initials are derived from it. Default: the SDK user's email, then name, then `User` |
 | `onLogout?` | Accepted and ignored: the shell draws the user menu and signs out |
 
-**How the SDK is supplied.** `@bcbp-solutions-fzc-llc/frontend-sdk` is a peer dependency (`^1.0.0-alpha.6`), and also a dev dependency pinned to web-shell's version for types and tests.
+**How the SDK is supplied.** `@bcbp-solutions-fzc-llc/frontend-sdk` is a peer dependency (`^1.0.0-alpha.12`), and also a dev dependency pinned to web-shell's version for types and tests.
 - **The remote build** never bundles it (`import: false`).
 - **The standalone page** bundles it. With no shell, every SDK API gives its anonymous defaults: no user, `denyAll` (so "All Tenders In Flight" and User management are hidden), the default locale, and storage that writes nothing (the theme resets on reload).
 - **Standalone start-up:** the standalone page is its own host page. Before rendering, it loads `/config/runtime.json` through the SDK and sets the page identity (`mfe-dashboard`, `portal`, the file's `environment`).
@@ -174,7 +174,7 @@ mfe-dashboard/
 │   ├── domain/                      # Pure TypeScript, no packages
 │   │   ├── entities/                # TicketItem, DashboardFilters, Member, DashboardInfo
 │   │   ├── value-objects/           # CalendarDay
-│   │   ├── rules/                   # views, filters (deadline, tender, search), sla, members
+│   │   ├── rules/                   # views, filters (deadline, tender, search), sla, members, evidence (tier mapping)
 │   │   └── repositories/            # TicketRepository, DashboardInfoRepository, MemberRepository (async, cancellable)
 │   ├── infrastructure/
 │   │   ├── fixtures/                # Fixture*Repository: sample data, due days from today, abortable delay
@@ -230,9 +230,9 @@ On top of the table, the lint rejects:
 
 | Library | Version | Purpose |
 |---|---|---|
-| `@bcbp-solutions-fzc-llc/frontend-sdk` | `1.0.0-alpha.6` (peer `^1.0.0-alpha.6`) | Session, permissions, `useApi`, i18n, storage, logging, metrics, runtime config; the shell's singleton |
-| `@bcbp-solutions-fzc-llc/webpack-preset` | `1.0.0-alpha.6` | `pluginPlatform` (Module Federation remote, shared singletons, `SdkVersionPlugin`), `containerName`, `integrityOf` |
-| `@bcbp-solutions-fzc-llc/eslint-plugin` | `1.0.0-alpha.6` | Platform rules: no raw storage, no SDK deep or root imports, no unsafe HTML, no identity headers, no `eval` |
+| `@bcbp-solutions-fzc-llc/frontend-sdk` | `1.0.0-alpha.12` (peer `^1.0.0-alpha.12`) | Session, permissions, `useApi`, i18n, storage, logging, metrics, runtime config; the shell's singleton |
+| `@bcbp-solutions-fzc-llc/webpack-preset` | `1.0.0-alpha.12` | `pluginPlatform` (Module Federation remote, shared singletons, `SdkVersionPlugin`), `containerName`, `integrityOf` |
+| `@bcbp-solutions-fzc-llc/eslint-plugin` | `1.0.0-alpha.12` | Platform rules: no raw storage, no SDK deep or root imports, no unsafe HTML, no identity headers, no `eval` |
 | `react`, `react-dom` | `^19.3.0` | Shared with the shell as strict singletons |
 | `react-router-dom` | `^7.18.5` | Not shared; the remote runs its own router |
 | `dependency-cruiser` | `18.7.0` | Architecture lint |

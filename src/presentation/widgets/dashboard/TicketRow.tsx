@@ -6,12 +6,13 @@ import {
   IconCalendar,
   IconChat,
   IconChevronRight,
-  IconEvidenceGrade,
+  IconEvidence,
   IconLock,
   IconUser,
   TicketTypeIcon,
 } from '../../components/DashboardIcons'
-import type { TicketItem } from '../../../domain/entities/ticket'
+import type { EvidenceTier, TicketItem } from '../../../domain/entities/ticket'
+import { normalizeEvidenceTier } from '../../../domain/rules/evidence'
 import { card } from '../../theme/styles'
 
 const slaDot = {
@@ -101,13 +102,11 @@ export function TicketRow({ ticket, joining = false, onOpen }: { ticket: TicketI
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {normalizeEvidenceTier(ticket.evidenceTier) ? <EvidenceBadge tier={ticket.evidenceTier} /> : null}
         {ticket.restricted ? (
           <Badge tone="red" icon="lock">
             {t('ticket.restricted')}
           </Badge>
-        ) : null}
-        {ticket.evidenceGrade ? (
-          <Badge tone="violet">{ticket.evidenceGrade}</Badge>
         ) : null}
         {ticket.delegatedFrom ? (
           <Badge tone="sky">{t('ticket.delegatedFrom', { name: ticket.delegatedFrom })}</Badge>
@@ -122,6 +121,26 @@ export function TicketRow({ ticket, joining = false, onOpen }: { ticket: TicketI
       </div>
       </div>
     </article>
+  )
+}
+
+const evidenceTone: Record<EvidenceTier, string> = {
+  SUPPORTED: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-400/45 dark:bg-transparent dark:text-emerald-300',
+  PARTIAL: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-400/45 dark:bg-transparent dark:text-amber-300',
+  INSUFFICIENT: 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/45 dark:bg-transparent dark:text-red-300',
+  // Outline only: "not graded" is never green or neutral-positive (LLM-UX-2).
+  NOT_COMPUTED: 'border-slate-300 bg-transparent text-slate-600 dark:border-slate-500 dark:text-slate-300',
+}
+
+/** The evidence tier, always with a text label. A value outside the closed set reads "Not graded", never as passing. */
+function EvidenceBadge({ tier }: { tier: unknown }) {
+  const t = useT(APP_ID)
+  const known = normalizeEvidenceTier(tier) ?? 'NOT_COMPUTED'
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.65rem] font-semibold ${evidenceTone[known]}`}>
+      <IconEvidence />
+      {t(`ticket.evidence.${known}`)}
+    </span>
   )
 }
 
@@ -164,13 +183,11 @@ function Badge({
   icon,
 }: {
   children: string
-  tone: 'red' | 'violet' | 'sky'
+  tone: 'red' | 'sky'
   icon?: 'lock'
 }) {
   const styles = {
     red: 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/45 dark:bg-transparent dark:text-red-300',
-    violet:
-      'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-400/45 dark:bg-transparent dark:text-violet-300',
     sky: 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-400/45 dark:bg-transparent dark:text-sky-300',
   }[tone]
 
@@ -179,7 +196,6 @@ function Badge({
       className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[0.65rem] font-semibold ${styles}`}
     >
       {icon === 'lock' ? <IconLock /> : null}
-      {tone === 'violet' ? <IconEvidenceGrade /> : null}
       {children}
     </span>
   )

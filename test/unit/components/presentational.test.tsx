@@ -17,7 +17,7 @@ import {
   IconDocument,
   IconDocumentMotion,
   IconEmptyDoc,
-  IconEvidenceGrade,
+  IconEvidence,
   IconEye,
   IconFilter,
   IconGlobe,
@@ -74,7 +74,7 @@ describe('presentational components', () => {
       IconCalendar,
       IconLock,
       IconChat,
-      IconEvidenceGrade,
+      IconEvidence,
       IconClock,
       IconAlertCircle,
       IconAlertTriangle,
@@ -102,7 +102,7 @@ describe('presentational components', () => {
     const bare: TicketItem = {
       ...unavailable,
       restricted: false,
-      evidenceGrade: undefined,
+      evidenceTier: undefined,
       delegatedFrom: undefined,
       unreadComments: 0,
       tenderDetailsUnavailable: false,
@@ -110,13 +110,22 @@ describe('presentational components', () => {
     }
     const { rerender } = render(<TicketRow ticket={restricted} />)
     expect(screen.getByText('Restricted')).toBeInTheDocument()
-    expect(screen.getByText('Evidence Grade A')).toBeInTheDocument()
+    expect(screen.getByText('Supported')).toBeInTheDocument()
+    rerender(<TicketRow ticket={{ ...restricted, evidenceTier: 'PARTIAL' }} />)
+    expect(screen.getByText('Partly supported')).toBeInTheDocument()
+    rerender(<TicketRow ticket={{ ...restricted, evidenceTier: 'INSUFFICIENT' }} />)
+    expect(screen.getByText('Insufficient evidence')).toBeInTheDocument()
+    rerender(<TicketRow ticket={{ ...restricted, evidenceTier: 'NOT_COMPUTED' }} />)
+    expect(screen.getByText('Not graded')).toBeInTheDocument()
+    rerender(<TicketRow ticket={{ ...restricted, evidenceTier: 'A+' as never }} />)
+    expect(screen.getByText('Not graded')).toBeInTheDocument()
     rerender(<TicketRow ticket={unavailable} />)
     expect(screen.getByText(/Tender details unavailable/)).toBeInTheDocument()
     rerender(<TicketRow ticket={delegated} />)
     expect(screen.getByText(`From ${delegated.delegatedFrom}`)).toBeInTheDocument()
     rerender(<TicketRow ticket={bare} />)
     expect(screen.queryByText('Restricted')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not graded')).not.toBeInTheDocument()
   })
 
   it('renders both filter select layouts', async () => {
