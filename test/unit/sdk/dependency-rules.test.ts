@@ -88,6 +88,11 @@ describe('the SDK is used, not reimplemented', () => {
     expect(offenders(/\b(loadManifest|loadRemote|registerNavigator|initializeAuth|createOidcProvider|setTokenSource|setAuthorizer|setFlagProvider|startVersionPolling)\b/)).toEqual([])
   })
 
+  it('traces with frontend-sdk/tracing in src/infrastructure/telemetry/tracing.ts only, never OpenTelemetry or a tracer of our own', () => {
+    expect(offenders(/\b(withSpan|getTracer|initializeTracing|shutdownTracing|injectTraceHeaders|bindTraceContext)\b/, { 'src/infrastructure/telemetry/tracing.ts': 'the one place spans are made' })).toEqual([])
+    expect(offenders(/\b(traceparent|tracestate)\b/i)).toEqual([])
+  })
+
   it('logs with getLogger only, never console (the SDK writes warn and error to the console while logging is off)', () => {
     expect(offenders(/\bconsole\.(log|info|warn|error|debug)\(/)).toEqual([])
   })

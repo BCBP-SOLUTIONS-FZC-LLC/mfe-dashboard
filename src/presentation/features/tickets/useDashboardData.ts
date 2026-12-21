@@ -49,7 +49,7 @@ export function useDashboardData({ view, filters, canSeeAllTenders }: Options) {
       telemetry.ticketLoadFinished({ view, trigger, outcome, seconds: (performance.now() - started) / 1000 })
     }
     try {
-      const queue = await useCases.loadTicketQueue.execute({
+      const queue = await telemetry.trace('ticket_load', () => useCases.loadTicketQueue.execute({
         view,
         filters,
         canSeeAllTenders,
@@ -60,7 +60,7 @@ export function useDashboardData({ view, filters, canSeeAllTenders }: Options) {
         onProgress: (p) => {
           if (!signal.aborted) setPartial({ key, tickets: [...p.tickets], hasMore: p.hasMore, joining: p.joining })
         },
-      })
+      }), { view, trigger })
       finish('success')
       return { key, ...queue, cachedAt: Date.now() }
     } catch (failure) {

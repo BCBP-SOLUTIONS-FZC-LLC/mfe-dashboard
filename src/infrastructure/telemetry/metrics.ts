@@ -16,6 +16,7 @@ import { getLogger } from '@bcbp-solutions-fzc-llc/frontend-sdk/logging'
 import type { DashboardTelemetry } from '../../application/ports/telemetry'
 import type { DashboardView } from '../../domain/entities/ticket'
 import { APP_ID } from '../../shared/constants/app'
+import { tracedOperation } from './tracing'
 
 export const METRIC_PREFIX = 'portal_dashboard_'
 
@@ -97,6 +98,7 @@ export function recordMetric<K extends keyof Metrics>(key: K, value: number, lab
 
 /** The DashboardTelemetry port, implemented with this module's Tier 3 metrics. */
 export const metricsTelemetry: DashboardTelemetry = {
+  trace: tracedOperation,
   ticketLoadFinished({ view, trigger, outcome, seconds }) {
     recordMetric('ticketLoads', 1, { view, trigger, outcome })
     recordMetric('ticketLoadDuration', seconds, { view, outcome })

@@ -27,7 +27,7 @@ The refactor that resolves the violations is on branch `refactor/constitution-la
 | Module Federation: runtime-configurable remote | The shell's `/remotes/manifest.json` (SDK `loadRemote`, SRI) | Unchanged: compliant |
 | Authentication centralised in the shell | SDK `useSignOut`, `useCurrentUser`; no MFE-local auth | Unchanged: compliant |
 | Shared libraries: no domain logic shared | Platform SDK, preset, ESLint plugin only | Unchanged: compliant |
-| Design system | Tailwind + daisyUI; `platform-design-system` does not exist | **Interim** (ADR 0008) |
+| Design system | Tailwind 4 with web-shell's master CSS (daisyUI dropped); `platform-design-system` does not exist | **Interim** (ADR 0008) |
 | Observability | SDK logging, metrics (Tier 3) and error boundaries; the shell owns the provider | Unchanged: compliant through the SDK (ADR 0007) |
 | Accessibility (WCAG 2.1 AA) | Keyboard, focus traps, ARIA roles, live regions, logical layout; contrast never checked | axe-core in CI (light, dark, drawer); contrast and label-in-name violations fixed (ADR 0009) |
 | Security | CSP same-origin, SRI, no tokens or secrets, no unsafe HTML (lint) | Unchanged: compliant |
@@ -121,7 +121,7 @@ Guards that keep it clean:
 | 2 | Deploy standalone `runtime.json` with `environment` and `auth.signInUrl` | platform deployment, maintainers | Next |
 | 3 | `infrastructure/api/*ApiRepository` on the SDK `ApiClient` for tickets, notifications and members (IAM P-4/P-6), plus contract tests against their OpenAPI schemas (as platform-reactcommon does for PUB-1/P-35) | mfe-dashboard, API owners | When the APIs exist (LLD §15 item 1) |
 | 4 | Playwright journeys in this repo (views, filters, search, nested routes, logout) | mfe-dashboard | **Done** (ADR 0009) |
-| 5 | Accessibility: axe-core WCAG 2.1 AA in the Playwright run, with the contrast fixes; next, the remaining daisyUI themes from the theme picker | mfe-dashboard | **Done** for Aura light and dark; daisyUI themes next |
+| 5 | Accessibility: axe-core WCAG 2.1 AA in the Playwright run, with the contrast fixes; the shell's other themes next | mfe-dashboard | **Done** for Aura light and dark; shell themes next |
 | 6 | Replace components with `platform-design-system` ones as they ship | mfe-dashboard, platform | When published (ADR 0008) |
 | 7 | Revisit ADR 0002 (server-state cache) and 0003 (Zustand) when the APIs, or a wizard or drafts, arrive | mfe-dashboard, platform-reactcommon | On trigger |
 | 8 | S3 + CloudFront under `/remotes/dashboard/<version>/` | platform deployment | LLD §15 item 6 |

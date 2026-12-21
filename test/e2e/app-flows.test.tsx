@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/app/App'
+import { withDependencies } from '../fixtures/dependencies'
 
 describe('dashboard flows', () => {
   afterEach(() => {
@@ -17,6 +18,7 @@ describe('dashboard flows', () => {
       <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>,
+      { wrapper: withDependencies() },
     )
 
     expect(screen.getAllByText('Updating…').length).toBeGreaterThan(0)
@@ -88,6 +90,7 @@ describe('dashboard flows', () => {
       <MemoryRouter initialEntries={['/user-management']}>
         <App />
       </MemoryRouter>,
+      { wrapper: withDependencies() },
     )
 
     expect(screen.getByRole('heading', { name: 'User management' })).toBeInTheDocument()
@@ -131,6 +134,7 @@ describe('dashboard flows', () => {
       <MemoryRouter initialEntries={['/']}>
         <App />
       </MemoryRouter>,
+      { wrapper: withDependencies() },
     )
     await act(async () => {
       await vi.advanceTimersByTimeAsync(700)

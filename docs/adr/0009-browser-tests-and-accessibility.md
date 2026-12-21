@@ -20,7 +20,7 @@ The constitution requires Playwright end-to-end tests of critical journeys and W
 - **CI:** the `Browser (Playwright, axe)` job in `ci.yml`. It runs on every PR, and the image push waits for it.
 - **The fixes it drove:**
   - `TicketRow` lays out by its own width (container queries);
-  - text "ink" tokens in `aura.css` (`--aura-primary-ink`, `--aura-secondary-ink`, `--aura-*-on-soft`) for brand-coloured text, while the brand fills stay for backgrounds and icons;
+  - text "ink" tokens in web-shell's master CSS and `standalone-tokens.css` (`--aura-primary-ink`, `--aura-secondary-ink`, `--aura-*-on-soft`) for brand-coloured text, while the brand fills stay for backgrounds and icons;
   - `text-slate-500` labels, and dark-theme overrides on the KPI cards and the error text;
   - the notifications button's accessible name includes its visible count.
 - **The runtime config files' schema:** a unit test checks both shipped `runtime.json` files against the SDK's `RuntimeConfigSchema`. The browser run found that `"http://localhost:5001"` (without the `/` that `new URL().href` adds) made the SDK reject the dev config.

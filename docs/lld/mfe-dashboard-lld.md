@@ -9,7 +9,7 @@
 | Version | `0.4.0`, released 2026-11-06 ([GitHub Release](https://github.com/BCBP-SOLUTIONS-FZC-LLC/mfe-dashboard/releases/tag/v0.4.0), [CHANGELOG.md](../../CHANGELOG.md)); SemVer rules in [VERSIONING.md](../../VERSIONING.md) |
 | Host | `web-shell` (`app1`), which loads this remote as `DASHBOARD_REMOTE = 'dashboard'` (`web-shell/src/App.tsx`) |
 | Platform SDK | `@bcbp-solutions-fzc-llc/frontend-sdk` `1.0.0-alpha.12` on `main` (peer `^1.0.0-alpha.12`, provided by the shell); `webpack-preset` and `eslint-plugin` `1.0.0-alpha.12` (§12). The released `0.4.0` is on alpha.6 |
-| Runtime | React 19, React Router 7, Tailwind 4 + daisyUI 5; built with Rsbuild 2 (Rspack); served by nginx 1.31 on port 8080 |
+| Runtime | React 19, React Router 7, Tailwind 4 (web-shell's master CSS supplies tokens); built with Rsbuild 2 (Rspack); served by nginx 1.31 on port 8080 |
 | Narrative | [ARCHITECTURE.md](../../ARCHITECTURE.md) (diagrams, failure domains, decisions) |
 | Upstream contracts | platform-reactcommon LLD and design doc (`docs/lld/platform-reactcommon-lld.md`, `docs/design/frontend-sdk-design.md`); iam-org-membership LLD §5.4 P-35 and §10.4 (roles, member rights); **Workflow Product and Screen Specification v0.1** (`workflow-product-screen-spec.md`, 1 Dec 2026, frontend workspace: B1 task part, B2 drawer, §7 shared components, §8 live updates, §9 errors); the Workflow Swagger in `docs/workflow-swagger/` (`workflow-execution-service.yaml`, `workflow-definition-service.yaml`, `workflow-stream-gateway.yaml`, each `1.0.0`); `mfe-admin` LLD 0.1.17 (user management, E2a) |
 
@@ -94,7 +94,7 @@ Sections marked **Planned (WF)** record how the ticket dashboard moves onto the 
 | The page outlet (no frame: web-shell draws the sidebar, header, user menu, theme and sign-out; §15 item 21) and each page's own search box | `src/app/layouts/PageLayout.tsx`, `src/presentation/components/SearchField.tsx` |
 | Routing under the shell's workspace prefix, and standalone | `src/app/App.tsx` |
 | The `dashboard` message catalog | `src/app/configuration/i18n.ts`, `src/app/configuration/locales/en.json` |
-| Themes (Aura light/dark and daisyUI) | `src/presentation/theme/` |
+| Theme mode and shared classes (tokens: web-shell's master CSS; standalone page: `src/app/styles/standalone-tokens.css`) | `src/presentation/theme/` |
 | Static hosting of `remoteEntry.js`, chunks and the standalone page | `nginx/default.conf`, `Dockerfile` |
 | **Planned (WF)** B1, the task part: tickets from Execution `GET /api/v1/tasks`, joined with the instance, the plan node, the tender and people (workflow spec §6 B1) | `infrastructure/api/` (new), `domain/rules/tasks.ts` (new), `LoadTicketQueueUseCase` (§6.4, §7.9) |
 | **Planned (WF)** B2, the task detail drawer (new; `?task=<taskId>`): people, history, Claim, Mark complete, Send back, Reassign (admin) | `presentation/widgets/dashboard/TaskDrawer.tsx` (new) (§7.10) |
@@ -130,7 +130,7 @@ src/
 │   ├── layouts/PageLayout.tsx        the page outlet and MFEErrorBoundary (no frame)
 │   ├── providers/dependencies.ts     which implementation backs each contract (fixtures today) and the use cases built on them
 │   ├── configuration/                i18n.ts (registerMessages), locales/en.json (every UI string)
-│   └── styles/index.css              Tailwind, daisyUI, Aura
+│   └── styles/index.css              Tailwind entry; standalone-tokens.css (standalone page only)
 ├── presentation/                     UI (application, domain, shared)
 │   ├── pages/                        DashboardPage, UserManagementPage
 │   ├── widgets/dashboard/            TicketRow (container queries), DashboardRightPanel
@@ -138,7 +138,7 @@ src/
 │   ├── features/                     tickets/useDashboardData, summary/useDashboardSummary,
 │   │                                 members/useMembers + useMemberAccess (useCases.*.execute through the SDK's useApi;
 │   │                                 useLoadable adds failed + retry)
-│   ├── theme/                        themeMode.ts (show a theme, surface classes), aura.css (+ WCAG ink tokens), daisyAuraBridge.css
+│   ├── theme/                        themeMode.ts (show a theme, surface classes), styles.ts (shared classes)
 │   └── dependencies.tsx              Dependencies { useCases, telemetry }, DependenciesProvider, useDependencies
 ├── application/                      use cases, no React or browser (domain, shared)
 │   ├── use-cases/                    LoadTicketQueueUseCase, LoadDashboardSummaryUseCase,
@@ -155,11 +155,12 @@ src/
 │   ├── fixtures/                     FixtureTicketRepository, FixtureDashboardInfoRepository, FixtureMemberRepository (sample data)
 │   ├── configuration/standalone.ts   the standalone page: load runtime.json, initializeCore(environment), setRuntimeConfig
 │   ├── telemetry/metrics.ts          Tier 3 metrics; metricsTelemetry (the DashboardTelemetry adapter)
+│   ├── telemetry/tracing.ts          spans through the SDK's withSpan (ticket load, task claim, send back)
 │   └── auth/signIn.ts                goToSignIn(): runtime config auth.signInUrl, else /
 └── shared/                           depends on nothing of ours
     ├── constants/app.ts              APP_ID = 'dashboard'
     ├── hooks/                        useDismiss, useFocusTrap, useNow
-    ├── ui/themes.ts                  theme vocabulary (Aura and daisyUI ids)
+    ├── ui/themes.ts                  theme vocabulary
     ├── types/appShellContext.ts      outlet context { search }
     └── assets/images/                logos (imported; emitted as assets/<name>.<hash>.png)
 ```
@@ -201,7 +202,7 @@ The preset's `sharedFor('remote')` configures `react`, `react/jsx-runtime`, `rea
 | Share key | `requiredVersion` | Notes |
 |---|---|---|
 | `react`, `react/jsx-runtime` | `^19.0.0` | strict singleton |
-| `@bcbp-solutions-fzc-llc/frontend-sdk/{auth,config,i18n,logging,metrics,problem,react,storage}` | `^1.0.0-alpha.6` (the preset's SDK version) | `import: false`: never bundled, no fallback; the load fails without the shell's copy |
+| `@bcbp-solutions-fzc-llc/frontend-sdk/{auth,config,i18n,logging,metrics,problem,react,storage,tracing}` | `^1.0.0-alpha.6` (the preset's SDK version) | `import: false`: never bundled, no fallback; the load fails without the shell's copy |
 
 `react-dom` is used only by the standalone entry (`main.tsx`), and `@opentelemetry/api` not at all, so neither appears in the remote. `react-router-dom` is **not** shared; the remote brings its own router (§7.1). `test/integration/remote-entry.test.tsx` checks that every share key is one the shell provides and that no SDK code is in the bundle.
 
@@ -374,7 +375,7 @@ Sidebar and user-menu **Logout** call `onLogout`. Inside web-shell that is the S
 
 ### 7.7 Theme
 
-The theme is the page's: web-shell sets `data-theme` on `<html>` (the Aura tokens in `aura.css` follow it), and this remote has no theme picker and stores nothing.
+The theme is the page's: web-shell sets `data-theme` on `<html>` (the Aura tokens in web-shell's master CSS follow it), and this remote has no theme picker and stores nothing.
 
 ### 7.8 Keyboard and focus
 

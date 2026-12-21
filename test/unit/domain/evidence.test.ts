@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeEvidenceTier } from '../../../src/domain/rules/evidence'
+import { normalizeEvidenceTier, rollUpEvidenceTier } from '../../../src/domain/rules/evidence'
 
 describe('normalizeEvidenceTier', () => {
   it.each(['SUPPORTED', 'PARTIAL', 'INSUFFICIENT', 'NOT_COMPUTED'])('keeps the closed value %s', (tier) => {
@@ -16,4 +16,21 @@ describe('normalizeEvidenceTier', () => {
       expect(normalizeEvidenceTier(value)).toBe('NOT_COMPUTED')
     },
   )
+})
+
+describe('rollUpEvidenceTier', () => {
+  it('the lowest tier wins', () => {
+    expect(rollUpEvidenceTier(['SUPPORTED', 'PARTIAL'])).toBe('PARTIAL')
+    expect(rollUpEvidenceTier(['SUPPORTED', 'PARTIAL', 'INSUFFICIENT'])).toBe('INSUFFICIENT')
+    expect(rollUpEvidenceTier(['SUPPORTED', 'SUPPORTED'])).toBe('SUPPORTED')
+  })
+  it('any NOT_COMPUTED or unknown value makes the roll-up NOT_COMPUTED', () => {
+    expect(rollUpEvidenceTier(['SUPPORTED', 'NOT_COMPUTED', 'INSUFFICIENT'])).toBe('NOT_COMPUTED')
+    expect(rollUpEvidenceTier(['SUPPORTED', 'A'])).toBe('NOT_COMPUTED')
+  })
+  it('ignores Sections without an AI draft, and is undefined when none has one', () => {
+    expect(rollUpEvidenceTier([undefined, null, 'PARTIAL'])).toBe('PARTIAL')
+    expect(rollUpEvidenceTier([undefined, null])).toBeUndefined()
+    expect(rollUpEvidenceTier([])).toBeUndefined()
+  })
 })

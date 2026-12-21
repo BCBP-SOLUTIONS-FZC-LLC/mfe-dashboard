@@ -20,6 +20,7 @@ import * as Metrics from '@bcbp-solutions-fzc-llc/frontend-sdk/metrics'
 import * as Problem from '@bcbp-solutions-fzc-llc/frontend-sdk/problem'
 import * as SdkReact from '@bcbp-solutions-fzc-llc/frontend-sdk/react'
 import * as Storage from '@bcbp-solutions-fzc-llc/frontend-sdk/storage'
+import * as Tracing from '@bcbp-solutions-fzc-llc/frontend-sdk/tracing'
 import sdkPackage from '@bcbp-solutions-fzc-llc/frontend-sdk/package.json'
 import { containerName, integrityOf } from '@bcbp-solutions-fzc-llc/webpack-preset'
 import { readFileSync } from 'node:fs'
@@ -56,6 +57,7 @@ function shellScope(omit: string[] = []) {
     [`${SDK}/problem`]: [sdkPackage.version, Problem],
     [`${SDK}/react`]: [sdkPackage.version, SdkReact],
     [`${SDK}/storage`]: [sdkPackage.version, Storage],
+    [`${SDK}/tracing`]: [sdkPackage.version, Tracing],
   }
   const consumed = new Set<string>()
   const scope: ShareScope = {}
@@ -172,7 +174,7 @@ describe('./App loaded through the container', () => {
     // The text comes from the catalog registered through the shell's SDK; the frame is the shell's.
     expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
-    expect(consumed).toEqual(new Set(['react', 'react/jsx-runtime', `${SDK}/auth`, `${SDK}/config`, `${SDK}/i18n`, `${SDK}/logging`, `${SDK}/metrics`, `${SDK}/nav`, `${SDK}/problem`, `${SDK}/react`]))
+    expect(consumed).toEqual(new Set(['react', 'react/jsx-runtime', `${SDK}/auth`, `${SDK}/config`, `${SDK}/i18n`, `${SDK}/logging`, `${SDK}/metrics`, `${SDK}/nav`, `${SDK}/problem`, `${SDK}/react`, `${SDK}/tracing`]))
   })
 
   it('fails to load when the shell does not provide the SDK (no fallback copy)', async () => {
