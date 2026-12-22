@@ -2,7 +2,7 @@
 
 This document describes the internal structure, dependency rules and runtime flows of `mfe-dashboard`.
 
-`mfe-dashboard` is the **Module Federation remote `dashboard`** (`github.com/BCBP-SOLUTIONS-FZC-LLC/mfe-dashboard`). It exposes `./App`, and web-shell (container `app1`) mounts it at `/t/<slug>/dashboard/*`. The same code also runs as a **standalone page**: `npm run dev` on port 5002, and the image's `/`. It is built with React 19, React Router 7, Tailwind 4 with daisyUI 5, and Rsbuild 2 using the platform preset. The image is nginx 1.31 (unprivileged) on port 8080.
+`mfe-dashboard` is the **Module Federation remote `dashboard`** (`github.com/BCBP-SOLUTIONS-FZC-LLC/mfe-dashboard`). It exposes `./App`, and web-shell (container `app1`) mounts it at `/t/<slug>/dashboard/*`. The same code also runs as a **standalone page**: `npm run dev` on port 5002, and the image's `/`. It is built with React 19, React Router 7, Tailwind 4, and Rsbuild 2 using the platform preset. The image is nginx 1.31 (unprivileged) on port 8080.
 
 One build makes two environments:
 - **remote:** `remoteEntry.js` and its chunks. It takes the platform SDK from the shell.

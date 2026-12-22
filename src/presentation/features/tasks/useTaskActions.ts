@@ -28,7 +28,9 @@ export function useTaskActions(taskId: string, { onChanged, onRemoved }: { onCha
     mutationFn: ({ recordVersion, run }: { recordVersion: number; run: Run }) => {
       const action = { taskId, recordVersion, idempotencyKey: crypto.randomUUID() }
       const signal = new AbortController().signal
-      return run.kind === 'claim' ? useCases.claimTask.execute(action, signal) : useCases.deferTask.execute({ ...action, ...(run.reason ? { reason: run.reason } : {}) }, signal)
+      return telemetry.trace(run.kind === 'claim' ? 'task_claim' : 'task_send_back', () =>
+        run.kind === 'claim' ? useCases.claimTask.execute(action, signal) : useCases.deferTask.execute({ ...action, ...(run.reason ? { reason: run.reason } : {}) }, signal),
+      )
     },
     onMutate: () => setFailure(null),
     onSuccess: async (_result, { run }) => {

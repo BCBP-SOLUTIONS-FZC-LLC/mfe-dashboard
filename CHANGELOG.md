@@ -16,6 +16,22 @@ All notable changes to this remote are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Changed (2026-12-21 — Workflow and IAM repositories on the real APIs)
+
+- **Inside web-shell the composition root now uses the API adapters** for tasks, instances, plan (Execution, Definition), departments and people (IAM), through the SDK client (`useApiClient`), called as the signed-in user (`useCurrentUser().sub`) in the session's workspace. Before, `App` always built fixtures. Standalone (no router, no gateway) and tests that supply their own dependencies still get fixtures. Dashboard KPIs, notifications, delegation and members stay fixtures until their APIs exist; "Open in tender" keeps the tender-less fallback. `app/App.tsx`; `test/e2e/app-wiring.test.tsx`. (Previously: `defaultInfrastructure()` with no options, so the shipped queue was `FixtureTicketRepository`.)
+
+### Added (2026-12-21 — Traces through the SDK)
+
+- **Spans for the ticket load and the task claim / send-back** (`dashboard.ticket_load`, `dashboard.task_claim`, `dashboard.task_send_back`) through the SDK's `withSpan` only, in `src/infrastructure/telemetry/tracing.ts`, reached by `DashboardTelemetry.trace`. Attributes are `view` and `trigger`, never an ID. Spans are no-ops until the shell starts tracing, so the standalone page records none. `dependency-rules.test.ts` now fails on `withSpan`, `getTracer` or a `traceparent` outside that file. Logs (`getLogger`) and metrics (`getServiceMeter`) already went through the SDK only.
+
+### Changed (2026-12-21 — Docs match the master-CSS styling)
+
+- **README, ARCHITECTURE, LLD, ADR 0008/0009, the constitution assessment and `.claude/CLAUDE.md` no longer describe daisyUI or `aura.css`**, which #56 removed; the unused `daisyui` dependency is removed too.
+
+### Added (2026-12-21 — Evidence roll-up and drafting paths)
+
+- **`rollUpEvidenceTier`** (`domain/rules/evidence.ts`): the lowest tier wins and any `NOT_COMPUTED` or unknown value makes the roll-up `NOT_COMPUTED`. **Drafting path builders** (`infrastructure/federation/draftingRoutes.ts`) for the Section, run and approval routes of the LLM screen spec §4.2. Neither is wired to the UI yet: a task row carries section and deliverable names, not the `sectionRef`, `generationId` or `deliverableId` the routes need.
+
 ### Fixed (2026-12-18 — Standalone page colour tokens, #57)
 
 - **The standalone page defines its own Aura tokens again** (`src/app/styles/standalone-tokens.css`, imported by `bootstrap/main.tsx` only). Dropping `aura.css` left the standalone page with no `--aura-*` variables (the master CSS lives in web-shell), so surfaces were transparent and axe's `color-contrast` failed on the dashboard and both drawers. Inside web-shell its master CSS still applies and the remote ships no tokens. The file sets `--shell-filter-color` to the AA violet `#7329e0` (web-shell's `#8b5cf6` is 4.2:1 on white).

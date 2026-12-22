@@ -1,10 +1,10 @@
-# 0008: Tailwind + daisyUI until `platform-design-system` exists
+# 0008: Tailwind + web-shell's master CSS until `platform-design-system` exists
 
 **Status:** Accepted (2026-11-06). Interim.
 
 ## Context
 
-The constitution requires every UI component to come from `platform-design-system`. That repository does not exist yet. The dashboard uses Tailwind 4 and daisyUI 5 with an "Aura" theme, and the same fonts and Tailwind configuration as web-shell (a rule in `.claude/CLAUDE.md`). Its components are few and plain: buttons, a table, menus, a drawer and cards. They are built in `src/presentation/components` and `widgets`.
+The constitution requires every UI component to come from `platform-design-system`. That repository does not exist yet. The dashboard uses Tailwind 4 with the Aura tokens and component classes of web-shell's master CSS (`src/shared/ui/index.css` there; daisyUI and the local `aura.css` were dropped), and the same fonts and an identical `tailwind.config.js` (a rule in `.claude/CLAUDE.md`). Only the standalone page carries its own tokens, in `src/app/styles/standalone-tokens.css`, because the master CSS is not in this repository. Its components are few and plain: buttons, a table, menus, a drawer and cards. They are built in `src/presentation/components` and `widgets`.
 
 ## Decision
 

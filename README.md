@@ -15,7 +15,7 @@ The same code also runs as a standalone page.
 - versioning rules are in [VERSIONING.md](VERSIONING.md).
 
 **Stack:**
-- React 19, React Router 7, Tailwind 4 with daisyUI 5;
+- React 19, React Router 7, Tailwind 4 (tokens and component classes from web-shell's master CSS);
 - Rsbuild 2 (Rspack) with `@bcbp-solutions-fzc-llc/webpack-preset`;
 - Vitest 5 and Playwright;
 - nginx 1.31 (unprivileged) on port 8080;
@@ -160,13 +160,13 @@ mfe-dashboard/
 │   │   ├── layouts/                 # PageLayout: the page outlet and the page's MFEErrorBoundary (no frame: web-shell draws it)
 │   │   ├── providers/               # dependencies.ts: createDependencies(overrides) → use cases on Fixture*Repository + metricsTelemetry
 │   │   ├── configuration/           # i18n.ts (registerNamespace 'dashboard'), locales/en.json
-│   │   └── styles/                  # index.css (Tailwind, daisyUI, Aura)
+│   │   └── styles/                  # index.css (Tailwind entry), standalone-tokens.css (standalone page only)
 │   ├── presentation/
 │   │   ├── pages/                   # DashboardPage, UserManagementPage
 │   │   ├── widgets/dashboard/       # TicketRow (container queries), DashboardRightPanel
 │   │   ├── components/              # SearchField, DashboardIcons
 │   │   ├── features/                # useDashboardData; useLoadable → useDashboardSummary, useMembers; useMemberAccess
-│   │   ├── theme/                   # themeMode (show a theme), aura.css, daisyAuraBridge.css
+│   │   ├── theme/                   # themeMode (show a theme), styles.ts (shared classes)
 │   │   └── dependencies.tsx         # DependenciesProvider, useDependencies(): { useCases, telemetry }
 │   ├── application/                 # No React, browser or SDK
 │   │   ├── use-cases/               # LoadTicketQueueUseCase, LoadDashboardSummaryUseCase, ListMembersUseCase
